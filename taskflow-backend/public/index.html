@@ -1,0 +1,4054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TaskFlow — Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CSS VARIABLES & RESET
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #08090D;
+  --bg2:       #0F1117;
+  --bg3:       #161820;
+  --bg4:       #1E2028;
+  --border:    #2A2D38;
+  --border2:   #363948;
+  --text:      #E8EAF0;
+  --text2:     #9CA3AF;
+  --text3:     #6B7280;
+  --amber:     #F59E0B;
+  --amber2:    #D97706;
+  --amber-glow: rgba(245,158,11,0.15);
+  --p1:        #FF4040;
+  --p2:        #FF8C00;
+  --p3:        #F5C518;
+  --p4:        #38BDF8;
+  --p5:        #64748B;
+  --success:   #22C55E;
+  --danger:    #EF4444;
+  --warning:   #FB923C;
+  --info:      #3B82F6;
+  --radius:    10px;
+  --radius-lg: 16px;
+  --shadow:    0 4px 24px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 48px rgba(0,0,0,0.6);
+  --mono: 'IBM Plex Mono', monospace;
+  --display: 'Syne', sans-serif;
+  --trans: 0.2s ease;
+}
+
+html { height: 100%; }
+body {
+  font-family: var(--mono);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100%;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--amber); }
+
+button { cursor: pointer; border: none; outline: none; font-family: var(--mono); }
+input, textarea, select { font-family: var(--mono); outline: none; }
+a { color: inherit; text-decoration: none; }
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.hidden { display: none !important; }
+.flex { display: flex; }
+.flex-col { display: flex; flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; }
+.ml-auto { margin-left: auto; }
+.badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* ============================================================
+   LOGIN SCREEN
+   ============================================================ */
+#login-screen {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.login-bg-grid {
+  position: absolute; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(245,158,11,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,158,11,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+}
+.login-card {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 420px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 48px 40px;
+  box-shadow: var(--shadow-lg), 0 0 60px rgba(245,158,11,0.06);
+}
+.login-logo {
+  font-family: var(--display);
+  font-size: 28px; font-weight: 800;
+  color: var(--amber);
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+.login-sub {
+  font-size: 11px; color: var(--text3);
+  letter-spacing: 0.12em; text-transform: uppercase;
+  margin-bottom: 36px;
+}
+.field-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+.field-group label { font-size: 11px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; }
+.field-group input, .field-group select, .field-group textarea {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); border-radius: var(--radius);
+  padding: 12px 14px; font-size: 13px;
+  transition: border-color var(--trans), box-shadow var(--trans);
+}
+.field-group input:focus, .field-group select:focus, .field-group textarea:focus {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px var(--amber-glow);
+}
+.field-group textarea { resize: vertical; min-height: 80px; }
+.field-group select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239CA3AF' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.btn-primary {
+  width: 100%; padding: 14px; background: var(--amber); color: var(--bg);
+  border-radius: var(--radius); font-size: 13px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  transition: background var(--trans), transform var(--trans), box-shadow var(--trans);
+}
+.btn-primary:hover { background: var(--amber2); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(245,158,11,0.3); }
+.btn-primary:active { transform: translateY(0); }
+.btn-secondary {
+  padding: 10px 16px; background: var(--bg3); color: var(--text2);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+  transition: all var(--trans);
+}
+.btn-secondary:hover { border-color: var(--border2); color: var(--text); background: var(--bg4); }
+.btn-danger {
+  padding: 10px 16px; background: rgba(239,68,68,0.15); color: var(--danger);
+  border: 1px solid rgba(239,68,68,0.3); border-radius: var(--radius);
+  font-size: 12px; font-weight: 600; transition: all var(--trans);
+}
+.btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn-success {
+  padding: 10px 16px; background: rgba(34,197,94,0.15); color: var(--success);
+  border: 1px solid rgba(34,197,94,0.3); border-radius: var(--radius);
+  font-size: 12px; font-weight: 700; transition: all var(--trans);
+}
+.btn-success:hover { background: rgba(34,197,94,0.25); }
+.btn-success:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+.login-error { color: var(--danger); font-size: 12px; margin-top: 10px; text-align: center; }
+
+/* ============================================================
+   APP LAYOUT
+   ============================================================ */
+#app {
+  display: flex; flex-direction: column; min-height: 100vh;
+}
+.app-header {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 0 20px; height: 58px; position: sticky; top: 0; z-index: 100;
+  flex-shrink: 0;
+}
+.header-logo {
+  font-family: var(--display); font-size: 20px; font-weight: 800;
+  color: var(--amber); letter-spacing: -0.02em; white-space: nowrap;
+}
+.header-user {
+  font-size: 11px; color: var(--text3); letter-spacing: 0.06em;
+  padding: 4px 10px; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 20px; white-space: nowrap;
+}
+.header-role {
+  font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 20px; font-weight: 700;
+}
+.role-admin { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+.role-manager { background: rgba(167,139,250,0.15); color: #A78BFA; border: 1px solid rgba(167,139,250,0.3); }
+.role-user { background: rgba(56,189,248,0.1); color: var(--p4); border: 1px solid rgba(56,189,248,0.2); }
+
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text2); font-size: 16px; transition: all var(--trans);
+}
+.icon-btn:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-glow); }
+.icon-btn.active {
+  background: var(--amber-glow);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.notification-dot {
+  position: relative;
+}
+.notification-dot::after {
+  content: ''; position: absolute; top: 6px; right: 6px;
+  width: 7px; height: 7px; background: var(--danger);
+  border-radius: 50%; border: 1px solid var(--bg2);
+}
+
+.app-main { flex: 1; display: flex; flex-direction: column; }
+
+/* ============================================================
+   ADD TASK BUTTON (top-left floating)
+   ============================================================ */
+#add-task-fab {
+  position:   fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  background: var(--amber); color: var(--bg);
+  border-radius: 50px; padding: 10px 18px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  display: flex; align-items: center; gap: 6px;
+  box-shadow: 0 4px 20px rgba(245,158,11,0.4);
+  transition: all var(--trans);
+}
+#add-task-fab:hover { background: var(--amber2); transform: translateX(-50%) translateY(-2px); box-shadow: 0 8px 28px rgba(245,158,11,0.5); }
+#add-task-fab:active { transform: translateX(-50%) translateY(0); }
+#add-task-fab .fab-icon { font-size: 18px; line-height: 1; }
+
+/* ============================================================
+   VIEW TOGGLE BUTTONS
+   ============================================================ */
+.view-toggle {
+  display: flex; gap: 4px; background: var(--bg3); padding: 4px; border-radius: 8px; border: 1px solid var(--border);
+}
+.view-toggle-btn {
+  padding: 6px 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+  background: transparent; color: var(--text3); border-radius: 6px; transition: all var(--trans);
+}
+.view-toggle-btn:hover { color: var(--text); }
+.view-toggle-btn.active { background: var(--amber); color: var(--bg); }
+
+/* ============================================================
+   ADMIN HOME
+   ============================================================ */
+#admin-home {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: calc(100vh - 58px); padding: 40px 20px; gap: 24px;
+}
+.admin-greeting {
+  font-family: var(--display); font-size: clamp(24px, 5vw, 40px); font-weight: 800;
+  color: var(--text); text-align: center; line-height: 1.2;
+}
+.admin-greeting span { color: var(--amber); }
+.admin-subtitle { color: var(--text3); font-size: 13px; text-align: center; margin-bottom: 16px; }
+.admin-cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+.admin-nav-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 40px 48px;
+  text-align: center; cursor: pointer; transition: all var(--trans);
+  min-width: 200px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.admin-nav-card:hover {
+  border-color: var(--amber); transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(245,158,11,0.15);
+  background: var(--bg3);
+}
+.admin-nav-card .card-icon { font-size: 40px; line-height: 1; }
+.admin-nav-card .card-label {
+  font-family: var(--display); font-size: 16px; font-weight: 700; color: var(--text);
+}
+.admin-nav-card .card-desc { font-size: 11px; color: var(--text3); }
+
+/* ============================================================
+   TASK BOARD
+   ============================================================ */
+#task-board {
+  padding: 20px 20px 20px 80px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  align-content: start;
+}
+.board-empty {
+  grid-column: 1/-1; text-align: center; padding: 80px 20px; color: var(--text3);
+}
+.board-empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+.board-empty-text { font-family: var(--display); font-size: 18px; color: var(--text2); margin-bottom: 8px; }
+
+/* ============================================================
+   TIMELINE VIEW (Monday.com Style)
+   ============================================================ */
+#timeline-view {
+  padding: 20px 20px 20px 80px;
+  display: flex; flex-direction: column; gap: 16px;
+  min-height: calc(100vh - 58px);
+  overflow: hidden;
+}
+.timeline-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-shrink: 0;
+}
+.timeline-title {
+  font-family: var(--display); font-size: 18px; font-weight: 700;
+}
+.timeline-controls {
+  display: flex; align-items: center; gap: 12px;
+}
+.timeline-scale {
+  display: flex; gap: 4px; background: var(--bg3); padding: 4px; border-radius: 8px; border: 1px solid var(--border);
+}
+.timeline-scale-btn {
+  padding: 6px 12px; font-size: 11px; font-weight: 600;
+  background: transparent; color: var(--text3); border-radius: 6px; transition: all var(--trans);
+}
+.timeline-scale-btn:hover { color: var(--text); }
+.timeline-scale-btn.active { background: var(--amber); color: var(--bg); }
+
+.timeline-container {
+  flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  overflow: auto; position: relative; min-height: 400px;
+}
+.timeline-grid {
+  display: grid;
+  position: relative;
+  min-width: 100%;
+}
+.timeline-header-row {
+  display: flex; position: sticky; top: 0; z-index: 10; background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+.timeline-header-cell {
+  flex-shrink: 0; padding: 12px 8px; font-size: 11px; color: var(--text3);
+  text-align: center; border-right: 1px solid var(--border); font-weight: 600;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+.timeline-header-cell.today {
+  background: var(--amber-glow); color: var(--amber);
+  border-bottom: 2px solid var(--amber);
+}
+.timeline-body {
+  position: relative; padding: 20px 0;
+}
+.timeline-row {
+  display: flex; align-items: center; height: 48px; position: relative;
+  border-bottom: 1px solid var(--border);
+}
+.timeline-row:hover { background: var(--bg3); }
+.timeline-row-label {
+  position: sticky; left: 0; width: 200px; padding: 0 16px; font-size: 12px; font-weight: 600;
+  background: var(--bg2); border-right: 1px solid var(--border); height: 100%; display: flex;
+  align-items: center; z-index: 5;
+}
+.timeline-row-content {
+  flex: 1; position: relative; height: 100%;
+}
+.timeline-bar {
+  position: absolute; height: 32px; border-radius: 6px; top: 8px;
+  display: flex; align-items: center; padding: 0 12px; font-size: 11px; font-weight: 600;
+  cursor: pointer; transition: all var(--trans); overflow: hidden; white-space: nowrap;
+  text-overflow: ellipsis; border: 2px solid transparent;
+}
+.timeline-bar:hover {
+  transform: translateY(-2px); box-shadow: var(--shadow);
+  z-index: 100;
+}
+.timeline-bar.p1 { background: linear-gradient(135deg, var(--p1), #FF6B6B); }
+.timeline-bar.p2 { background: linear-gradient(135deg, var(--p2), #FFB347); }
+.timeline-bar.p3 { background: linear-gradient(135deg, var(--p3), #FFE66D); color: var(--bg) !important; }
+.timeline-bar.p4 { background: linear-gradient(135deg, var(--p4), #7DD3FC); }
+.timeline-bar.p5 { background: linear-gradient(135deg, var(--p5), #94A3B8); }
+.timeline-bar.overlap-warning {
+  border-color: var(--warning);
+  animation: pulse-warning 2s infinite;
+}
+.timeline-bar.overlap-critical {
+  border-color: var(--danger);
+  animation: pulse-danger 1s infinite;
+}
+@keyframes pulse-warning {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251,146,60,0.4); }
+  50% { box-shadow: 0 0 0 4px rgba(251,146,60,0); }
+}
+@keyframes pulse-danger {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+  50% { box-shadow: 0 0 0 4px rgba(239,68,68,0); }
+}
+.timeline-bar .bar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timeline-bar .bar-time {
+  font-size: 9px; opacity: 0.8; margin-left: 8px; font-weight: 400;
+}
+.timeline-today-line {
+  position: absolute; top: 0; bottom: 0; width: 2px; background: var(--amber);
+  z-index: 50; pointer-events: none;
+}
+.timeline-today-line::before {
+  content: 'TODAY'; position: absolute; top: -24px; left: -20px;
+  background: var(--amber); color: var(--bg); font-size: 9px; font-weight: 700;
+  padding: 2px 8px; border-radius: 4px; letter-spacing: 0.04em;
+}
+.timeline-grid-lines {
+  position: absolute; top: 0; bottom: 0; left: 200px; right: 0; pointer-events: none;
+  display: flex;
+}
+.timeline-grid-line {
+  border-right: 1px solid var(--border); flex-shrink: 0;
+}
+.timeline-grid-line.weekend { background: rgba(245,158,11,0.03); }
+.timeline-legend {
+  display: flex; gap: 16px; align-items: center; font-size: 11px; color: var(--text3);
+}
+.timeline-legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+.legend-dot.p1 { background: var(--p1); }
+.legend-dot.p2 { background: var(--p2); }
+.legend-dot.p3 { background: var(--p3); }
+.legend-dot.p4 { background: var(--p4); }
+.legend-dot.p5 { background: var(--p5); }
+
+/* ============================================================
+   LEAVE CALENDAR VIEW
+   ============================================================ */
+#leave-calendar-view {
+  padding: 20px 20px 20px 80px;
+  display: flex; flex-direction: column; gap: 16px;
+  min-height: calc(100vh - 58px);
+  overflow: hidden;
+}
+.leave-calendar-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-shrink: 0;
+}
+.leave-calendar-title {
+  font-family: var(--display); font-size: 18px; font-weight: 700;
+}
+.leave-calendar-controls {
+  display: flex; align-items: center; gap: 12px;
+}
+.leave-type-legend {
+  display: flex; gap: 12px; align-items: center; font-size: 11px; color: var(--text3);
+}
+.leave-type-item { display: flex; align-items: center; gap: 6px; }
+.leave-type-dot { width: 12px; height: 12px; border-radius: 3px; }
+.leave-type-dot.lieu { background: linear-gradient(135deg, #10B981, #34D399); }
+.leave-type-dot.loa { background: linear-gradient(135deg, #3B82F6, #60A5FA); }
+.leave-type-dot.awol { background: linear-gradient(135deg, var(--danger), #F87171); }
+
+.leave-calendar-container {
+  flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  overflow: auto; position: relative; min-height: 400px;
+}
+.leave-calendar-grid {
+  display: grid;
+  position: relative;
+  min-width: 100%;
+}
+.leave-calendar-header-row {
+  display: flex; position: sticky; top: 0; z-index: 10; background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+.leave-calendar-header-cell {
+  flex-shrink: 0; padding: 12px 8px; font-size: 11px; color: var(--text3);
+  text-align: center; border-right: 1px solid var(--border); font-weight: 600;
+  letter-spacing: 0.04em; text-transform: uppercase; width: 120px;
+}
+.leave-calendar-header-cell.today {
+  background: var(--amber-glow); color: var(--amber);
+  border-bottom: 2px solid var(--amber);
+}
+.leave-calendar-body {
+  position: relative; padding: 20px 0;
+}
+.leave-calendar-row {
+  display: flex; align-items: center; height: 60px; position: relative;
+  border-bottom: 1px solid var(--border);
+}
+.leave-calendar-row:hover { background: var(--bg3); }
+.leave-calendar-row-label {
+  position: sticky; left: 0; width: 200px; padding: 0 16px; font-size: 12px; font-weight: 600;
+  background: var(--bg2); border-right: 1px solid var(--border); height: 100%; display: flex;
+  align-items: center; z-index: 5;
+}
+.leave-calendar-row-content {
+  flex: 1; position: relative; height: 100%; display: flex; align-items: center;
+}
+.leave-block {
+  position: absolute; height: 40px; border-radius: 6px; top: 10px;
+  display: flex; align-items: center; justify-content: center; padding: 0 12px; 
+  font-size: 10px; font-weight: 600; cursor: pointer; transition: all var(--trans); 
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; 
+  border: 2px solid transparent; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.leave-block:hover {
+  transform: translateY(-2px); box-shadow: var(--shadow);
+  z-index: 100;
+}
+.leave-block.lieu { 
+  background: linear-gradient(135deg, #10B981, #34D399); color: var(--bg);
+}
+.leave-block.loa { 
+  background: linear-gradient(135deg, #3B82F6, #60A5FA); color: var(--text);
+}
+.leave-block.awol { 
+  background: linear-gradient(135deg, var(--danger), #F87171); color: var(--text);
+}
+.leave-block.blocked {
+  opacity: 0.5;
+  background: repeating-linear-gradient(
+    45deg, var(--bg3), var(--bg3) 10px,
+    var(--border) 10px, var(--border) 20px
+  );
+  border: 2px dashed var(--danger);
+}
+.leave-block .leave-label { 
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; 
+}
+.leave-block .leave-duration {
+  font-size: 9px; opacity: 0.9; margin-left: 6px; font-weight: 400;
+}
+.leave-calendar-today-line {
+  position: absolute; top: 0; bottom: 0; width: 2px; background: var(--amber);
+  z-index: 50; pointer-events: none;
+}
+.leave-calendar-today-line::before {
+  content: 'TODAY'; position: absolute; top: -24px; left: -20px;
+  background: var(--amber); color: var(--bg); font-size: 9px; font-weight: 700;
+  padding: 2px 8px; border-radius: 4px; letter-spacing: 0.04em;
+}
+.leave-calendar-grid-lines {
+  position: absolute; top: 0; bottom: 0; left: 200px; right: 0; pointer-events: none;
+  display: flex;
+}
+.leave-calendar-grid-line {
+  border-right: 1px solid var(--border); flex-shrink: 0; width: 120px;
+}
+.leave-calendar-grid-line.weekend { background: rgba(245,158,11,0.03); }
+
+/* ============================================================
+   TASK CARD
+   ============================================================ */
+.task-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden;
+  cursor: pointer; user-select: none;
+  transition: transform var(--trans), box-shadow var(--trans), border-color var(--trans);
+  position: relative;
+}
+.task-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--border2); }
+.task-card.done {
+  opacity: 0.5; border-color: var(--border);
+}
+.task-card.done .card-title { text-decoration: line-through; }
+
+/* Cancelled card */
+.task-card.cancelled {
+  opacity: 0.6; border-color: rgba(239,68,68,0.2);
+  background: repeating-linear-gradient(
+    -45deg, var(--bg2), var(--bg2) 8px,
+    rgba(239,68,68,0.03) 8px, rgba(239,68,68,0.03) 16px
+  );
+}
+.task-card.cancelled .card-title { text-decoration: line-through; color: var(--text3); }
+.task-card.cancelled .card-priority-bar { background: var(--danger) !important; opacity: 0.4; }
+.cancelled-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 4px;
+  background: rgba(239,68,68,0.12); color: var(--danger); border: 1px solid rgba(239,68,68,0.25);
+}
+.cancel-reason {
+  font-size: 11px; color: var(--text3); font-style: italic; margin-top: 4px; line-height: 1.4;
+}
+.ctx-item.warning { color: #FB923C; }
+.ctx-item.warning:hover { background: rgba(251,146,60,0.1); }
+
+/* ============================================================
+   CUSTOM TOOLTIPS
+   ============================================================ */
+.tf-tooltip {
+  position: fixed; z-index: 99999;
+  background: var(--bg4); border: 1px solid var(--border2);
+  color: var(--text); font-size: 11px; line-height: 1.4;
+  padding: 7px 11px; border-radius: 7px;
+  max-width: 220px; text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  pointer-events: none;
+  opacity: 0; transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.tf-tooltip.visible { opacity: 1; transform: translateY(0); }
+.tf-tooltip::before {
+  content: '';
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-bottom-color: var(--border2);
+  margin-bottom: -1px;
+}
+.tf-tooltip.tip-above { transform: translateY(-4px); }
+.tf-tooltip.tip-above.visible { transform: translateY(0); }
+.tf-tooltip.tip-above::before {
+  bottom: auto; top: 100%;
+  border-bottom-color: transparent;
+  border-top-color: var(--border2);
+  margin-bottom: 0; margin-top: -1px;
+}
+
+/* Priority top bar */
+.card-priority-bar {
+  height: 4px; width: 100%;
+  transition: height var(--trans);
+}
+.task-card:hover .card-priority-bar { height: 6px; }
+.p1 .card-priority-bar { background: var(--p1); }
+.p2 .card-priority-bar { background: var(--p2); }
+.p3 .card-priority-bar { background: var(--p3); }
+.p4 .card-priority-bar { background: var(--p4); }
+.p5 .card-priority-bar { background: var(--p5); }
+
+.card-body { padding: 16px; }
+.card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.card-title { font-family: var(--display); font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.3; flex: 1; }
+.priority-badge {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+}
+.p1 .priority-badge { background: rgba(255,64,64,0.2); color: var(--p1); border: 1px solid rgba(255,64,64,0.3); }
+.p2 .priority-badge { background: rgba(255,140,0,0.2); color: var(--p2); border: 1px solid rgba(255,140,0,0.3); }
+.p3 .priority-badge { background: rgba(245,197,24,0.2); color: var(--p3); border: 1px solid rgba(245,197,24,0.3); }
+.p4 .priority-badge { background: rgba(56,189,248,0.15); color: var(--p4); border: 1px solid rgba(56,189,248,0.2); }
+.p5 .priority-badge { background: rgba(100,116,139,0.15); color: var(--p5); border: 1px solid rgba(100,116,139,0.2); }
+
+.card-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.meta-item {
+  font-size: 10px; color: var(--text3); letter-spacing: 0.04em;
+  display: flex; align-items: center; gap: 4px;
+}
+.meta-item .icon { font-size: 11px; }
+.meta-deadline { }
+.meta-deadline.urgent { color: var(--danger) !important; font-weight: 600; }
+.meta-deadline.warning { color: var(--p2) !important; }
+
+/* Checklist preview */
+.checklist-preview {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text3); margin-bottom: 12px;
+}
+.checklist-bar {
+  flex: 1; height: 4px; background: var(--bg4); border-radius: 2px; overflow: hidden;
+}
+.checklist-fill { height: 100%; background: var(--success); border-radius: 2px; transition: width 0.3s ease; }
+
+/* Card actions */
+.card-footer { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--bg3); }
+.done-btn {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 7px 14px; border-radius: 6px;
+  background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.3);
+  transition: all var(--trans);
+}
+.done-btn:hover:not(:disabled) { background: rgba(34,197,94,0.25); transform: scale(1.02); }
+.done-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.done-btn.is-done { background: var(--bg3); color: var(--text3); border-color: var(--border); cursor: default; }
+.card-right-hint { font-size: 10px; color: var(--text3); letter-spacing: 0.04em; }
+
+/* ============================================================
+   FLICKERING - deadline within 24h
+   ============================================================ */
+@keyframes flicker-red {
+  0%, 100% { border-color: rgba(255,64,64,0.6); box-shadow: 0 0 12px rgba(255,64,64,0.2); }
+  50% { border-color: rgba(255,64,64,0.2); box-shadow: none; }
+}
+@keyframes flicker-orange {
+  0%, 100% { border-color: rgba(255,140,0,0.5); }
+  50% { border-color: var(--border); }
+}
+.task-card.flicker-critical { animation: flicker-red 1.2s ease-in-out infinite; }
+.task-card.flicker-warning { animation: flicker-orange 2s ease-in-out infinite; }
+
+/* ============================================================
+   CARD EXPANDED VIEW
+   ============================================================ */
+.card-expand-section {
+  display: none; padding: 0 16px 16px; flex-direction: column; gap: 10px;
+}
+.card-expand-section.open { display: flex; }
+.expand-label { font-size: 10px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+.checklist-items { display: flex; flex-direction: column; gap: 6px; }
+.checklist-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 10px; background: var(--bg3); border-radius: 6px;
+  border: 1px solid var(--border); transition: border-color var(--trans);
+}
+.checklist-item:hover { border-color: var(--border2); }
+.checklist-item input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  width: 16px; height: 16px; border: 1.5px solid var(--border2); border-radius: 4px;
+  background: var(--bg4); cursor: pointer; flex-shrink: 0; position: relative;
+  margin-top: 1px; transition: all var(--trans);
+}
+.checklist-item input[type="checkbox"]:checked {
+  background: var(--success); border-color: var(--success);
+}
+.checklist-item input[type="checkbox"]:checked::after {
+  content: ''; position: absolute; left: 4px; top: 1px;
+  width: 6px; height: 9px; border: 2px solid white; border-top: none; border-left: none;
+  transform: rotate(45deg);
+}
+.checklist-item label {
+  font-size: 12px; color: var(--text); cursor: pointer; line-height: 1.4; flex: 1;
+  transition: color var(--trans);
+}
+.checklist-item.checked label { color: var(--text3); text-decoration: line-through; }
+.card-description-full { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+/* ============================================================
+   CONTEXT MENU
+   ============================================================ */
+#context-menu {
+  position: fixed; z-index: 9000;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 6px;
+  box-shadow: var(--shadow-lg);
+  min-width: 160px;
+  animation: ctx-fade 0.12s ease;
+}
+@keyframes ctx-fade { from { opacity: 0; transform: scale(0.95) translateY(-4px); } to { opacity: 1; transform: none; } }
+.ctx-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 6px; font-size: 12px; color: var(--text2);
+  cursor: pointer; transition: all var(--trans); width: 100%;
+  background: none; text-align: left;
+}
+.ctx-item:hover { background: var(--bg3); color: var(--text); }
+.ctx-item.danger { color: var(--danger); }
+.ctx-item.danger:hover { background: rgba(239,68,68,0.1); }
+.ctx-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 5000;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  animation: overlay-fade 0.2s ease;
+}
+@keyframes overlay-fade { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); width: 100%; max-width: 520px;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: modal-slide 0.25s ease;
+}
+@keyframes modal-slide { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+.modal-wide { max-width: 680px; }
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: var(--bg2); z-index: 1;
+}
+.modal-title { font-family: var(--display); font-size: 18px; font-weight: 700; }
+.modal-close {
+  width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text2); font-size: 16px; transition: all var(--trans);
+}
+.modal-close:hover { border-color: var(--danger); color: var(--danger); background: rgba(239,68,68,0.1); }
+.modal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--border); }
+
+/* WhatsApp parse */
+.wa-hint { font-size: 11px; color: var(--text3); line-height: 1.6; padding: 12px; background: var(--bg3); border-radius: 8px; border: 1px solid var(--border); }
+.wa-hint code { color: var(--amber); font-size: 10px; }
+.parse-result { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-size: 12px; line-height: 1.8; }
+.parse-result strong { color: var(--amber); }
+
+/* Description builder */
+.desc-input-row { display: flex; gap: 8px; }
+.desc-input-row input { flex: 1; padding: 9px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 12px; }
+.desc-input-row input:focus { border-color: var(--amber); }
+.desc-add-btn {
+  padding: 9px 14px; background: var(--amber); color: var(--bg); border-radius: 8px;
+  font-size: 12px; font-weight: 700; white-space: nowrap; transition: all var(--trans);
+}
+.desc-add-btn:hover { background: var(--amber2); }
+.desc-items { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.desc-item {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+}
+.desc-item span { flex: 1; font-size: 12px; color: var(--text2); }
+.desc-item button { padding: 2px 8px; font-size: 11px; border-radius: 4px; background: rgba(239,68,68,0.1); color: var(--danger); border: 1px solid rgba(239,68,68,0.2); }
+.desc-item button:hover { background: rgba(239,68,68,0.2); }
+
+/* ============================================================
+   LOGS PANEL
+   ============================================================ */
+.logs-list { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; }
+.log-entry {
+  display: flex; gap: 14px; padding: 12px; background: var(--bg3); border-radius: 8px;
+  border: 1px solid var(--border); align-items: flex-start;
+}
+.log-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.log-content { flex: 1; }
+.log-title { font-size: 12px; color: var(--text); font-weight: 600; margin-bottom: 3px; }
+.log-meta { font-size: 11px; color: var(--text3); }
+.log-time { font-size: 10px; color: var(--text3); white-space: nowrap; letter-spacing: 0.04em; }
+.logs-empty { text-align: center; color: var(--text3); padding: 40px; font-size: 13px; }
+
+/* ============================================================
+   USER LIST (admin)
+   ============================================================ */
+#user-list-view { padding: 24px 20px 24px 80px; }
+.user-list-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.section-title { font-family: var(--display); font-size: 22px; font-weight: 800; }
+.user-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.user-card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 20px; cursor: pointer; transition: all var(--trans); position: relative;
+}
+.user-card:hover { border-color: var(--amber); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.user-card-name { font-family: var(--display); font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.user-card-username { font-size: 12px; color: var(--text3); margin-bottom: 12px; }
+.user-card-stats { display: flex; gap: 12px; }
+.stat { text-align: center; }
+.stat-num { font-size: 20px; font-weight: 700; color: var(--amber); font-family: var(--display); }
+.stat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; }
+.user-card-actions { display: flex; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+/* ============================================================
+   VIEW BREADCRUMB
+   ============================================================ */
+.breadcrumb {
+  display: flex; align-items: center; gap: 8px; padding: 12px 20px 0 80px;
+  font-size: 12px; color: var(--text3);
+}
+.breadcrumb-item { cursor: pointer; transition: color var(--trans); }
+.breadcrumb-item:hover { color: var(--amber); }
+.breadcrumb-sep { color: var(--border2); }
+.breadcrumb-current { color: var(--text2); cursor: default; }
+
+/* ============================================================
+   TOAST NOTIFICATIONS
+   ============================================================ */
+#toast-container {
+  position: fixed; bottom: 80px; right: 20px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.toast {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 12px 16px;
+  font-size: 12px; color: var(--text); max-width: 320px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: var(--shadow); pointer-events: auto;
+  animation: toast-in 0.3s ease;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+.toast.success { border-color: rgba(34,197,94,0.4); }
+.toast.error { border-color: rgba(239,68,68,0.4); }
+.toast.info { border-color: rgba(245,158,11,0.4); }
+.toast.warning { border-color: rgba(251,146,60,0.4); }
+.toast-icon { font-size: 16px; }
+.toast-fade { animation: toast-out 0.3s ease forwards; }
+@keyframes toast-out { to { opacity: 0; transform: translateX(20px); } }
+
+/* ============================================================
+   NOTIFICATION BADGE PANEL
+   ============================================================ */
+.notif-list { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; }
+.notif-item {
+  padding: 12px; background: var(--bg3); border-radius: 8px; border-left: 3px solid var(--amber);
+  font-size: 12px; cursor: pointer; transition: all var(--trans);
+}
+.notif-item:hover { background: var(--bg4); }
+.notif-item.unread { border-left-color: var(--p1); }
+.notif-item.overlap-warning { border-left-color: var(--warning); }
+.notif-item.overlap-critical { border-left-color: var(--danger); }
+.notif-item.leave-blocked { border-left-color: #10B981; }
+.notif-title { font-weight: 600; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+.notif-body { color: var(--text3); }
+.notif-time { font-size: 10px; color: var(--text3); margin-top: 4px; }
+.notif-empty { text-align: center; padding: 30px; color: var(--text3); font-size: 13px; }
+.notif-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+  background: rgba(239,68,68,0.2); color: var(--danger);
+}
+.notif-badge.leave { background: rgba(16,185,129,0.2); color: #10B981; }
+.notif-badge.awol { background: rgba(239,68,68,0.2); color: var(--danger); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  #task-board, #timeline-view, #leave-calendar-view { padding: 12px 12px 80px; }
+  #user-list-view { padding: 16px 12px 12px; }
+  .user-grid { grid-template-columns: 1fr; }
+  #add-task-fab { top: auto; bottom: 20px; left: 50%; transform: translateX(-50%); }
+  #add-task-fab:hover { transform: translateX(-50%) translateY(-2px); }
+  #add-task-fab:active { transform: translateX(-50%) translateY(0); }
+  .breadcrumb { padding-left: 16px; }
+  .app-header { padding: 0 12px; }
+  .header-logo { font-size: 16px; }
+  .admin-nav-card { padding: 28px 32px; min-width: 140px; }
+  .modal { max-height: 95vh; }
+  .timeline-row-label, .leave-calendar-row-label { width: 150px; font-size: 11px; }
+  .timeline-bar, .leave-block { font-size: 10px; padding: 0 8px; }
+  .leave-calendar-header-cell { width: 80px; }
+  .leave-calendar-grid-line { width: 80px; }
+}
+@media (max-width: 480px) {
+  .admin-cards { flex-direction: column; }
+  .admin-nav-card { width: 100%; }
+}
+
+/* ============================================================
+   PRIORITY SECTION LABELS (optional grouping)
+   ============================================================ */
+.board-section { grid-column: 1/-1; display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.section-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); white-space: nowrap; }
+.section-line { flex: 1; height: 1px; background: var(--border); }
+
+/* Register user form inside modal */
+.register-note { font-size: 11px; color: var(--text3); padding: 10px; background: var(--bg3); border-radius: 6px; border: 1px solid var(--border); }
+
+/* Confirm dialog */
+.confirm-text { font-size: 14px; color: var(--text2); line-height: 1.6; }
+.confirm-task-name { color: var(--text); font-weight: 700; }
+
+/* Overlap alert in modal */
+.overlap-alert {
+  background: rgba(251,146,60,0.1); border: 1px solid rgba(251,146,60,0.3);
+  border-radius: 8px; padding: 12px; font-size: 12px; color: var(--warning);
+  display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px;
+}
+.overlap-alert.critical {
+  background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.3); color: var(--danger);
+}
+.overlap-alert-icon { font-size: 18px; flex-shrink: 0; }
+.overlap-alert-content { flex: 1; }
+.overlap-alert-title { font-weight: 700; margin-bottom: 4px; }
+.overlap-alert-text { font-size: 11px; opacity: 0.9; }
+
+/* Leave blocked alert */
+.leave-blocked-alert {
+  background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+  border-radius: 8px; padding: 12px; font-size: 12px; color: var(--danger);
+  display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px;
+}
+.leave-blocked-alert-icon { font-size: 18px; flex-shrink: 0; }
+.leave-blocked-alert-content { flex: 1; }
+.leave-blocked-alert-title { font-weight: 700; margin-bottom: 4px; }
+.leave-blocked-alert-text { font-size: 11px; opacity: 0.9; }
+/* ============================================================
+   CHANGE PASSWORD MODAL
+   ============================================================ */
+.chpw-info { font-size: 11px; color: var(--text3); padding: 10px 12px; background: var(--bg3); border-radius: 6px; border: 1px solid var(--border); margin-bottom: 4px; }
+
+/* ============================================================
+   MULTI-USER TASK
+   ============================================================ */
+.multi-user-select { 
+  display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+}
+.multi-user-option {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px;
+  cursor: pointer; transition: background var(--trans);
+}
+.multi-user-option:hover { background: var(--bg4); }
+.multi-user-option input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  width: 15px; height: 15px; border: 1.5px solid var(--border2); border-radius: 4px;
+  background: var(--bg4); cursor: pointer; flex-shrink: 0; position: relative;
+  transition: all var(--trans);
+}
+.multi-user-option input[type="checkbox"]:checked { background: var(--amber); border-color: var(--amber); }
+.multi-user-option input[type="checkbox"]:checked::after {
+  content: ''; position: absolute; left: 4px; top: 1px;
+  width: 5px; height: 8px; border: 2px solid var(--bg); border-top: none; border-left: none;
+  transform: rotate(45deg);
+}
+.multi-user-label { font-size: 12px; color: var(--text); }
+.multi-user-sub { font-size: 10px; color: var(--text3); }
+
+/* ============================================================
+   TABLE CALENDAR (new grid-based calendar)
+   ============================================================ */
+#calendar-view {
+  padding: 20px 20px 20px 80px;
+  display: flex; flex-direction: column; gap: 16px;
+  min-height: calc(100vh - 58px);
+  overflow: hidden;
+}
+.calendar-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-shrink: 0;
+}
+.calendar-title { font-family: var(--display); font-size: 18px; font-weight: 700; }
+.calendar-controls { display: flex; align-items: center; gap: 12px; }
+.calendar-nav { display: flex; align-items: center; gap: 8px; }
+.cal-nav-btn {
+  width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text2); font-size: 14px; transition: all var(--trans); cursor: pointer;
+}
+.cal-nav-btn:hover { border-color: var(--amber); color: var(--amber); }
+.cal-month-label { font-size: 13px; font-weight: 700; min-width: 140px; text-align: center; }
+
+.calendar-legend { display: flex; gap: 12px; align-items: center; font-size: 11px; color: var(--text3); flex-wrap: wrap; }
+.cal-legend-item { display: flex; align-items: center; gap: 5px; }
+.cal-legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+.calendar-container {
+  flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  overflow: auto; position: relative;
+}
+
+/* The actual calendar table */
+.cal-table {
+  width: 100%; border-collapse: collapse; min-width: 900px;
+}
+.cal-table th {
+  background: var(--bg3); color: var(--text3); font-size: 11px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase; padding: 10px 12px;
+  border: 1px solid var(--border); text-align: left; position: sticky; top: 0; z-index: 10;
+}
+.cal-table th:first-child { width: 180px; position: sticky; left: 0; z-index: 20; background: var(--bg3); }
+.cal-table th.today-col { background: var(--amber-glow); color: var(--amber); border-bottom: 2px solid var(--amber); }
+.cal-table td {
+  border: 1px solid var(--border); padding: 4px; vertical-align: top; min-width: 80px; min-height: 60px;
+}
+.cal-table td:first-child {
+  position: sticky; left: 0; background: var(--bg2); z-index: 5; padding: 0;
+  width: 180px; min-width: 180px;
+}
+.cal-table td:first-child:hover { background: var(--bg3); }
+.cal-table tr:hover td { background: rgba(245,158,11,0.02); }
+.cal-table tr:hover td:first-child { background: var(--bg3); }
+.cal-table td.today-col { background: var(--amber-glow); }
+
+.cal-user-label {
+  padding: 8px 12px; font-size: 12px; font-weight: 600; height: 100%; 
+  display: flex; flex-direction: column; justify-content: center;
+  border-right: 1px solid var(--border);
+}
+.cal-user-name { color: var(--text); }
+.cal-user-role { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+.cal-cell-content { min-height: 52px; display: flex; flex-direction: column; gap: 3px; padding: 2px; }
+
+.cal-block {
+  border-radius: 4px; padding: 2px 6px; font-size: 10px; font-weight: 600;
+  cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  transition: all var(--trans); line-height: 1.4; display: block;
+}
+.cal-block:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 50; position: relative; }
+.cal-block.task-p1 { background: rgba(255,64,64,0.25); color: #FF6B6B; border-left: 3px solid var(--p1); }
+.cal-block.task-p2 { background: rgba(255,140,0,0.2); color: var(--p2); border-left: 3px solid var(--p2); }
+.cal-block.task-p3 { background: rgba(245,197,24,0.2); color: #EAB308; border-left: 3px solid var(--p3); }
+.cal-block.task-p4 { background: rgba(56,189,248,0.15); color: var(--p4); border-left: 3px solid var(--p4); }
+.cal-block.task-p5 { background: rgba(100,116,139,0.15); color: var(--p5); border-left: 3px solid var(--p5); }
+.cal-block.leave-lieu { background: rgba(16,185,129,0.2); color: #10B981; border-left: 3px solid #10B981; }
+.cal-block.leave-loa { background: rgba(59,130,246,0.2); color: var(--info); border-left: 3px solid var(--info); }
+.cal-block.leave-awol { background: rgba(239,68,68,0.2); color: var(--danger); border-left: 3px solid var(--danger); }
+.cal-block.multi-task { background: rgba(167,139,250,0.2); color: #A78BFA; border-left: 3px solid #A78BFA; }
+
+/* month separator in header */
+.cal-month-group th { background: var(--bg4); font-size: 12px; color: var(--amber); padding: 6px 12px; }
+
+
+/* ---- Work Schedule List Items ---- */
+.ws-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; background:var(--bg3); border:1px solid var(--border); border-radius:8px; }
+.ws-item-active { border-color:var(--amber); background:rgba(245,158,11,0.07); }
+.ws-item-info { flex:1; }
+.ws-item-name { font-size:13px; font-weight:600; color:var(--text); }
+.ws-item-hours { font-size:11px; color:var(--text3); margin-top:2px; }
+.ws-item-actions { display:flex; gap:6px; flex-shrink:0; }
+.ws-btn { font-size:10px !important; padding:4px 10px !important; }
+.ws-badge { display:inline-block; background:var(--amber); color:#000; font-size:9px; font-weight:700; padding:1px 6px; border-radius:4px; margin-left:6px; text-transform:uppercase; letter-spacing:0.05em; vertical-align:middle; }
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="login-screen">
+  <div class="login-bg-grid"></div>
+  <div class="login-card">
+    <div class="login-logo">TaskFlow</div>
+    <div class="login-sub">Priority Command Center</div>
+    <div class="field-group">
+      <label>Username</label>
+      <input type="text" id="login-username" placeholder="Enter username" autocomplete="username">
+    </div>
+    <div class="field-group">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="Enter password" autocomplete="current-password">
+    </div>
+    <button class="btn-primary" id="login-btn">Sign In →</button>
+    <div class="login-error hidden" id="login-error">Invalid credentials. Try again.</div>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="app" class="hidden">
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-logo">TaskFlow</div>
+    <div class="header-user" id="header-username"></div>
+    <div class="header-role" id="header-role"></div>
+    <div class="header-actions ml-auto">
+      <button class="icon-btn notification-dot hidden" id="notif-btn" data-tip="Notifications" onclick="openNotifications()">🔔</button>
+      <button class="icon-btn" data-tip="Activity Log — See all task actions and history" onclick="openLogs()">📋</button>
+      <button class="icon-btn" data-tip="Import task from a chat message (e.g. WhatsApp)" onclick="openWhatsApp()">💬</button>
+      <button class="icon-btn" data-tip="Sign out of TaskFlow" onclick="signOut()">⏻</button>
+    </div>
+  </header>
+
+  <!-- FAB Add Button -->
+  <button id="add-task-fab" class="hidden" data-tip="Add a new task to the board" onclick="openAddTask()">
+    <span class="fab-icon">＋</span> Add Task
+  </button>
+
+  <!-- Main Content -->
+  <main class="app-main">
+    <!-- Breadcrumb -->
+    <div class="breadcrumb hidden" id="breadcrumb"></div>
+
+    <!-- Admin Home -->
+    <div id="admin-home" class="hidden">
+      <div class="admin-greeting">Welcome back, <span id="admin-name-display"></span></div>
+      <div class="admin-subtitle">What would you like to manage today?</div>
+      <div class="admin-cards">
+        <div class="admin-nav-card" onclick="goToMyTasks()">
+          <div class="card-icon">📌</div>
+          <div class="card-label">My Tasks</div>
+          <div class="card-desc">View &amp; manage your personal tasks</div>
+        </div>
+        <div class="admin-nav-card" onclick="goToUserList()">
+          <div class="card-icon">👥</div>
+          <div class="card-label">User Tasks</div>
+          <div class="card-desc">View &amp; manage all registered users</div>
+        </div>
+        <div class="admin-nav-card" onclick="openRegisterUser()">
+          <div class="card-icon">➕</div>
+          <div class="card-label">Register User</div>
+          <div class="card-desc">Add a new user to the system</div>
+        </div>
+        <div class="admin-nav-card" onclick="goToLeaveCalendar()">
+          <div class="card-icon">📅</div>
+          <div class="card-label">Calendar</div>
+          <div class="card-desc">Team calendar, leaves and tasks</div>
+        </div>
+        <div class="admin-nav-card" id="admin-chpw-card" onclick="openChangePassword()" style="display:none">
+          <div class="card-icon">🔑</div>
+          <div class="card-label">Change Password</div>
+          <div class="card-desc">Reset any user's account password</div>
+        </div>
+        <div class="admin-nav-card" id="admin-settings-card" onclick="openWorkSettings()" style="display:none">
+          <div class="card-icon">⚙️</div>
+          <div class="card-label">Work Settings</div>
+          <div class="card-desc">Set workday name, start &amp; end hours</div>
+        </div>
+        <div class="admin-nav-card" id="manager-multi-card" onclick="goToUserList()" style="display:none">
+          <div class="card-icon">👥</div>
+          <div class="card-label">Multi-Personnel Task</div>
+          <div class="card-desc">Go to User Tasks to assign group tasks</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Task Board -->
+    <div id="task-board" class="hidden"></div>
+
+    <!-- Timeline View (Monday.com Style) -->
+    <div id="timeline-view" class="hidden">
+      <div class="timeline-header">
+        <div class="timeline-title" id="timeline-title">Timeline View</div>
+        <div class="timeline-controls">
+          <div class="timeline-legend">
+            <div class="timeline-legend-item"><div class="legend-dot p1"></div> P1</div>
+            <div class="timeline-legend-item"><div class="legend-dot p2"></div> P2</div>
+            <div class="timeline-legend-item"><div class="legend-dot p3"></div> P3</div>
+            <div class="timeline-legend-item"><div class="legend-dot p4"></div> P4</div>
+            <div class="timeline-legend-item"><div class="legend-dot p5"></div> P5</div>
+          </div>
+          <div class="view-toggle">
+            <button class="view-toggle-btn" id="view-board-btn" onclick="switchToBoard()">Board</button>
+            <button class="view-toggle-btn active" id="view-timeline-btn" onclick="switchToTimeline()">Timeline</button>
+          </div>
+          <div class="timeline-scale">
+            <button class="timeline-scale-btn" data-scale="day" onclick="setTimelineScale('day')">Day</button>
+            <button class="timeline-scale-btn active" data-scale="week" onclick="setTimelineScale('week')">Week</button>
+            <button class="timeline-scale-btn" data-scale="month" onclick="setTimelineScale('month')">Month</button>
+          </div>
+        </div>
+      </div>
+      <div class="timeline-container" id="timeline-container">
+        <div class="timeline-grid" id="timeline-grid">
+          <div class="timeline-header-row" id="timeline-header"></div>
+          <div class="timeline-body" id="timeline-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calendar View (Table-based) -->
+    <div id="calendar-view" class="hidden">
+      <div class="calendar-header">
+        <div class="calendar-title">📅 Calendar</div>
+        <div class="calendar-controls">
+          <div class="calendar-legend">
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--p1)"></div> Task P1</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--p4)"></div> Task P4</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#10B981"></div> Lieu Day</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--info)"></div> LOA</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--danger)"></div> AWOL</div>
+          </div>
+          <div class="calendar-nav">
+            <button class="cal-nav-btn" onclick="calNav(-1)">‹</button>
+            <div class="cal-month-label" id="cal-month-label"></div>
+            <button class="cal-nav-btn" onclick="calNav(1)">›</button>
+            <button class="btn-secondary" style="font-size:11px;padding:6px 12px;" onclick="calGoToday()">Today</button>
+          </div>
+          <button class="btn-primary" style="width:auto;padding:8px 16px;font-size:11px;" id="add-leave-btn" onclick="openAddLeave()">+ Add Leave</button>
+        </div>
+      </div>
+      <div class="calendar-container" id="calendar-container">
+        <table class="cal-table" id="cal-table"></table>
+      </div>
+    </div>
+
+    <!-- Legacy leave-calendar-view kept for backwards-compat (hidden) -->
+    <div id="leave-calendar-view" class="hidden" style="display:none!important">
+      <div class="leave-calendar-container" id="leave-calendar-container" style="display:none">
+        <div class="leave-calendar-grid" id="leave-calendar-grid">
+          <div class="leave-calendar-header-row" id="leave-calendar-header"></div>
+          <div class="leave-calendar-body" id="leave-calendar-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User List (admin) -->
+    <div id="user-list-view" class="hidden">
+      <div class="user-list-header">
+        <div class="section-title">Registered Users</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-secondary" id="multi-task-list-btn" onclick="openMultiTask()" style="display:none">👥 Multi-Personnel Task</button>
+          <button class="btn-secondary" id="chpw-list-btn" onclick="openChangePassword()" style="display:none">🔑 Change Password</button>
+          <button class="btn-secondary" id="reg-user-list-btn" onclick="openRegisterUser()" style="display:none">+ Register User</button>
+        </div>
+      </div>
+      <div class="user-grid" id="user-grid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ==================== CONTEXT MENU ==================== -->
+<div id="context-menu" class="hidden">
+  <button class="ctx-item" id="ctx-edit" onclick="ctxEdit()">✏️ &nbsp;Edit Task</button>
+  <button class="ctx-item warning" id="ctx-cancel" onclick="ctxCancel()">🚫 &nbsp;Cancel Task</button>
+  <button class="ctx-item" id="ctx-reopen" onclick="ctxReopen()">🔄 &nbsp;Reopen Task</button>
+  <div class="ctx-divider"></div>
+  <button class="ctx-item danger" id="ctx-delete" onclick="ctxDelete()">🗑️ &nbsp;Delete Task</button>
+</div>
+
+<!-- ==================== TOAST ==================== -->
+<div id="toast-container"></div>
+
+<!-- ==================== MODAL: ADD / EDIT TASK ==================== -->
+<div class="modal-overlay hidden" id="task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="task-modal-title">Add New Task</div>
+      <button class="modal-close" onclick="closeModal('task-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <!-- Overlap Alert -->
+      <div class="overlap-alert hidden" id="overlap-alert">
+        <div class="overlap-alert-icon">⚠️</div>
+        <div class="overlap-alert-content">
+          <div class="overlap-alert-title">Task Overlap Detected</div>
+          <div class="overlap-alert-text" id="overlap-alert-text">This task overlaps with existing tasks. Priority rules have been applied.</div>
+        </div>
+      </div>
+      
+      <!-- Leave Blocked Alert -->
+      <div class="leave-blocked-alert hidden" id="leave-blocked-alert">
+        <div class="leave-blocked-alert-icon">🚫</div>
+        <div class="leave-blocked-alert-content">
+          <div class="leave-blocked-alert-title">Leave Period Conflict</div>
+          <div class="leave-blocked-alert-text" id="leave-blocked-alert-text">This task overlaps with a scheduled leave period.</div>
+        </div>
+      </div>
+      
+      <div class="field-group">
+        <label>Task Name *</label>
+        <input type="text" id="f-title" placeholder="What needs to be done?">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field-group" style="margin-bottom:0">
+          <label>Requestor *</label>
+          <input type="text" id="f-requestor" placeholder="Who requested this?">
+        </div>
+        <div class="field-group" style="margin-bottom:0">
+          <label>Priority (1=Highest, 5=Lowest) *</label>
+          <select id="f-priority">
+            <option value="1">🔴 Priority 1 — Critical</option>
+            <option value="2">🟠 Priority 2 — High</option>
+            <option value="3" selected>🟡 Priority 3 — Medium</option>
+            <option value="4">🔵 Priority 4 — Low</option>
+            <option value="5">⚪ Priority 5 — Minimal</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Start Date/Time *</label>
+        <input type="datetime-local" id="f-start">
+      </div>
+      <div class="field-group">
+        <label>Deadline/End Date *</label>
+        <input type="datetime-local" id="f-deadline">
+      </div>
+      <div class="field-group">
+        <label>Description / Checklist Items</label>
+        <div class="desc-input-row">
+          <input type="text" id="f-desc-input" placeholder="Type a checklist item and press Add..." onkeydown="if(event.key==='Enter'){addDescItem();}">
+          <button class="desc-add-btn" onclick="addDescItem()">Add</button>
+        </div>
+        <div class="desc-items" id="f-desc-items"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('task-modal')">Cancel</button>
+      <button class="btn-primary" style="width:auto;padding:10px 24px;" onclick="saveTask()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: ADD / EDIT LEAVE ==================== -->
+<div class="modal-overlay hidden" id="leave-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="leave-modal-title">Add Leave Period</div>
+      <button class="modal-close" onclick="closeModal('leave-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label>Employee *</label>
+        <select id="leave-user">
+          <option value="">Select employee...</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Leave Type *</label>
+        <select id="leave-type">
+          <option value="lieu">🟢 Lieu Day — Compensatory time off</option>
+          <option value="loa">🔵 Leave of Absence — Authorized extended leave</option>
+          <option value="awol">🔴 AWOL — Absent Without Leave (unauthorized)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Start Date *</label>
+        <input type="date" id="leave-start">
+      </div>
+      <div class="field-group">
+        <label>End Date * <span style="font-size:10px;color:var(--text3)">(inclusive — last day of leave)</span></label>
+        <input type="date" id="leave-end">
+      </div>
+      <div class="field-group">
+        <label>Reason / Notes</label>
+        <textarea id="leave-reason" rows="3" placeholder="Optional notes about this leave period..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('leave-modal')">Cancel</button>
+      <button class="btn-danger hidden" id="delete-leave-btn">🗑 Delete Leave</button>
+      <button class="btn-primary" style="width:auto;padding:10px 24px;" onclick="saveLeave()">Save Leave</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: WHATSAPP PARSE ==================== -->
+<div class="modal-overlay hidden" id="wa-modal">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title">💬 Import Task from a Message</div>
+      <button class="modal-close" onclick="closeModal('wa-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="wa-hint">
+        Paste any message you received — from WhatsApp, SMS, email, or anywhere else. TaskFlow will automatically read it and fill in the task details for you.<br><br>
+        <strong>Works with messages like:</strong><br>
+        <code>"Hey, can you finish the report by Friday 5pm? It's urgent!"</code><br>
+        <code>"Task: Update website — Due: Dec 31 — Priority: High — Steps: write content, update images, publish"</code>
+      </div>
+      <div class="field-group">
+        <label>Paste Your Message Here</label>
+        <textarea id="wa-text" rows="5" placeholder="Paste your message here and we'll do the rest..."></textarea>
+      </div>
+      <div id="wa-result" class="hidden">
+        <div class="parse-result" id="wa-parsed-display"></div>
+      </div>
+      <div id="wa-loading" class="hidden" style="text-align:center;color:var(--text3);padding:20px;font-size:13px;">
+        ✨ Reading your message...
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('wa-modal')">Cancel</button>
+      <button class="btn-secondary" id="wa-parse-btn" onclick="parseWhatsApp()">✨ Read Message</button>
+      <button class="btn-primary" style="width:auto;padding:10px 24px;" id="wa-use-btn" class="hidden" onclick="useWaParsed()">Create This Task →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: LOGS ==================== -->
+<div class="modal-overlay hidden" id="logs-modal">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title">📋 Activity Log</div>
+      <button class="modal-close" onclick="closeModal('logs-modal')">×</button>
+    </div>
+    <div class="modal-body" style="gap:0">
+      <div class="logs-list" id="logs-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: NOTIFICATIONS ==================== -->
+<div class="modal-overlay hidden" id="notif-modal">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title">🔔 Notifications</div>
+      <button class="modal-close" onclick="closeModal('notif-modal'); markNotifsRead()">×</button>
+    </div>
+    <div class="modal-body" style="gap:0">
+      <div class="notif-list" id="notif-list"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="clearNotifs()">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: REGISTER USER ==================== -->
+<div class="modal-overlay hidden" id="register-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">➕ Register New User</div>
+      <button class="modal-close" onclick="closeModal('register-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="register-note">
+        Choose the appropriate role. <strong>Users</strong> only see their own tasks. <strong>Managers</strong> have full task access across all users. <strong>Admins</strong> additionally manage system users and registrations.
+      </div>
+      <div class="field-group">
+        <label>Full Name *</label>
+        <input type="text" id="reg-name" placeholder="User's full name">
+      </div>
+      <div class="field-group">
+        <label>Username *</label>
+        <input type="text" id="reg-username" placeholder="Login username (no spaces)">
+      </div>
+      <div class="field-group">
+        <label>Password *</label>
+        <input type="password" id="reg-password" placeholder="Set a password">
+      </div>
+      <div class="field-group">
+        <label>Role *</label>
+        <select id="reg-role">
+          <option value="user">👤 User — View &amp; manage own tasks only</option>
+          <option value="manager">🏢 Manager — Full access: add, edit, cancel, delete all tasks</option>
+          <option value="admin">🛡️ Admin — Full access + user registration &amp; system management</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('register-modal')">Cancel</button>
+      <button class="btn-primary" style="width:auto;padding:10px 24px;" onclick="registerUser()">Register</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: CONFIRM CANCEL ==================== -->
+<div class="modal-overlay hidden" id="cancel-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🚫 Cancel Task</div>
+      <button class="modal-close" onclick="closeModal('cancel-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-text">You are about to cancel:<br><span class="confirm-task-name" id="cancel-task-name"></span><br><br>The task will be closed and marked as cancelled but <strong>not removed</strong>. It can be reopened later.</div>
+      <div class="field-group" style="margin-top:8px;">
+        <label>Reason for cancellation (optional)</label>
+        <input type="text" id="cancel-reason-input" placeholder="e.g. No longer needed, Duplicate task...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('cancel-modal')">Keep Task</button>
+      <button class="btn-danger" style="padding:10px 24px;" onclick="confirmCancel()">Cancel Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: CONFIRM DELETE ==================== -->
+<div class="modal-overlay hidden" id="confirm-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚠️ Confirm Delete</div>
+      <button class="modal-close" onclick="closeModal('confirm-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-text">Are you sure you want to delete task:<br><span class="confirm-task-name" id="confirm-task-name"></span>?<br><br>This action cannot be undone.</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('confirm-modal')">Cancel</button>
+      <button class="btn-danger" style="padding:10px 24px;" onclick="confirmDelete()">Delete Task</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   API CLIENT — replaces localStorage
+   ============================================================ */
+const API_BASE = '/api';
+
+const API = {
+  _token: null,
+
+  getToken() { return this._token || sessionStorage.getItem('tf_token'); },
+  setToken(t) { this._token = t; sessionStorage.setItem('tf_token', t); },
+  clearToken() { this._token = null; sessionStorage.removeItem('tf_token'); },
+
+  async request(method, path, body) {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = this.getToken();
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    const opts = { method, headers };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const res = await fetch(API_BASE + path, opts);
+    if (res.status === 401) { signOut(); return null; }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Request failed');
+    }
+    return res.status === 204 ? null : res.json();
+  },
+
+  get(path)          { return this.request('GET', path); },
+  post(path, body)   { return this.request('POST', path, body); },
+  put(path, body)    { return this.request('PUT', path, body); },
+  del(path)          { return this.request('DELETE', path); },
+};
+
+// In-memory cache — data loaded once per session, kept in sync
+const cache = {
+  users: null, tasks: null, logs: null, notifications: null,
+  leaves: null, workSchedules: null,
+};
+
+async function loadAll() {
+  try {
+    const [users, tasks, logs, notifs, leaves, schedules] = await Promise.all([
+      API.get('/users'),
+      API.get('/tasks'),
+      API.get('/logs'),
+      API.get('/notifications'),
+      API.get('/leaves'),
+      API.get('/schedules'),
+    ]);
+    cache.users         = users         || [];
+    cache.tasks         = tasks         || [];
+    cache.logs          = logs          || [];
+    cache.notifications = notifs        || [];
+    cache.leaves        = leaves        || [];
+    cache.workSchedules = schedules     || [];
+  } catch(e) {
+    console.error('loadAll failed:', e);
+  }
+}
+
+// Poll for new notifications every 30s when logged in
+let _pollInterval = null;
+async function startPolling() {
+  clearInterval(_pollInterval);
+  _pollInterval = setInterval(async () => {
+    try {
+      cache.notifications = await API.get('/notifications') || [];
+      updateNotifBadge();
+    } catch {}
+  }, 30000);
+}
+function stopPolling() { clearInterval(_pollInterval); }
+
+// Legacy synchronous-style getters (now use cache)
+function getUsers()         { return cache.users || []; }
+function getTasks()         { return cache.tasks || []; }
+function getLogs()          { return cache.logs || []; }
+function getNotifs()        { return cache.notifications || []; }
+function getLeaves()        { return cache.leaves || []; }
+function getWorkSchedules() { return cache.workSchedules || [{ id:'ws-default',name:'Standard Workday',start:9,end:18,active:true }]; }
+
+// Async save helpers
+async function saveTasks(t) {
+  // Handled inline in each action via API calls; cache stays in sync
+  cache.tasks = t;
+}
+async function saveUsers(u) { cache.users = u; }
+async function saveLogs(l)  { cache.logs = l; }
+async function saveNotifs(n){ cache.notifications = n; }
+async function saveLeaves(l){ cache.leaves = l; }
+async function saveWorkSchedules(arr) { cache.workSchedules = arr; }
+
+function getWorkHours() {
+  const scheds = getWorkSchedules();
+  return scheds.find(s => s.active) || scheds[0] || { name:'Standard Workday',start:9,end:18 };
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function initDB() { /* no-op: handled by backend */ }
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let state = {
+  currentUser: null,
+  view: 'login',
+  targetUserId: null,
+  editingTaskId: null,
+  editingLeaveId: null,
+  contextTaskId: null,
+  deleteTaskId: null,
+  cancelTaskId: null,
+  waParsed: null,
+  descItems: [],
+  timelineScale: 'week',
+  currentViewMode: 'board', // 'board' or 'timeline'
+};
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+async function signIn() {
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+  const errEl = document.getElementById('login-error');
+  errEl.classList.add('hidden');
+
+  try {
+    const data = await API.post('/auth/login', { username, password });
+    if (!data) return;
+    API.setToken(data.token);
+    state.currentUser = data.user;
+
+    // Load all data into cache before rendering
+    await loadAll();
+
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    setupHeader();
+    requestNotifPermission();
+    registerSW();
+    startPolling();
+
+    if (data.user.role === 'admin' || data.user.role === 'manager') {
+      showView('admin-home');
+    } else {
+      showView('my-tasks');
+    }
+  } catch (err) {
+    errEl.textContent = err.message || 'Invalid credentials';
+    errEl.classList.remove('hidden');
+  }
+}
+
+async function signOut() {
+  try { await API.post('/auth/logout'); } catch {}
+  API.clearToken();
+  stopPolling();
+  state.currentUser = null;
+  state.view = 'login';
+  Object.keys(cache).forEach(k => cache[k] = null);
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error').classList.add('hidden');
+  clearInterval(deadlineInterval);
+}
+
+document.getElementById('login-btn').addEventListener('click', signIn);
+document.getElementById('login-password').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+document.getElementById('login-username').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('login-password').focus(); });
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+function setupHeader() {
+  const u = state.currentUser;
+  document.getElementById('header-username').textContent = u.name;
+  const roleEl = document.getElementById('header-role');
+  const roleLabels = { admin: 'Admin', manager: 'Manager', user: 'User' };
+  roleEl.textContent = roleLabels[u.role] || u.role.toUpperCase();
+  const roleClass = { admin: 'role-admin', manager: 'role-manager', user: 'role-user' };
+  roleEl.className = 'header-role ' + (roleClass[u.role] || 'role-user');
+  updateNotifBadge();
+}
+
+/* ============================================================
+   VIEW ROUTING
+   ============================================================ */
+const views = ['admin-home', 'task-board', 'timeline-view', 'leave-calendar-view', 'user-list-view', 'calendar-view'];
+
+function showView(v) {
+  state.view = v;
+  views.forEach(id => document.getElementById(id)?.classList.add('hidden'));
+  document.getElementById('add-task-fab').classList.add('hidden');
+  document.getElementById('breadcrumb').classList.add('hidden');
+  const isElevated = state.currentUser.role === 'admin' || state.currentUser.role === 'manager';
+
+  if (v === 'admin-home') {
+    document.getElementById('admin-home').classList.remove('hidden');
+    document.getElementById('admin-name-display').textContent = state.currentUser.name.split(' ')[0];
+    // Hide Register User and Leave Calendar cards for non-admins
+    const regCard = document.querySelector('.admin-nav-card[onclick="openRegisterUser()"]');
+    const leaveCard = document.querySelector('.admin-nav-card[onclick="goToLeaveCalendar()"]');
+    const chpwCard = document.getElementById('admin-chpw-card');
+    const settingsCard = document.getElementById('admin-settings-card');
+    const mgrMultiCard = document.getElementById('manager-multi-card');
+    if (regCard) regCard.style.display = state.currentUser.role === 'admin' ? '' : 'none';
+    if (leaveCard) leaveCard.style.display = isElevated ? '' : 'none';
+    if (chpwCard) chpwCard.style.display = state.currentUser.role === 'admin' ? '' : 'none';
+    if (settingsCard) settingsCard.style.display = state.currentUser.role === 'admin' ? '' : 'none';
+    if (mgrMultiCard) mgrMultiCard.style.display = state.currentUser.role === 'manager' ? '' : 'none';
+  } else if (v === 'my-tasks') {
+    if (state.currentViewMode === 'timeline') {
+      showTimelineView(state.currentUser.id);
+    } else {
+      showBoardView(state.currentUser.id);
+    }
+  } else if (v === 'user-list') {
+    document.getElementById('user-list-view').classList.remove('hidden');
+    setBreadcrumb([{label:'Home', fn:'goAdminHome'}, {label:'User Tasks'}]);
+    renderUserList();
+  } else if (v === 'user-tasks') {
+    if (state.currentViewMode === 'timeline') {
+      showTimelineView(state.targetUserId);
+    } else {
+      showBoardView(state.targetUserId);
+    }
+  } else if (v === 'leave-calendar') {
+    document.getElementById('leave-calendar-view').classList.remove('hidden');
+    setBreadcrumb([{label:'Home', fn:'goAdminHome'}, {label:'Calendar'}]);
+    renderLeaveCalendar();
+  } else if (v === 'calendar') {
+    document.getElementById('calendar-view').classList.remove('hidden');
+    setBreadcrumb([{label:'Home', fn:'goAdminHome'}, {label:'Calendar'}]);
+    const addLeaveBtn = document.getElementById('add-leave-btn');
+    if (addLeaveBtn) addLeaveBtn.style.display = state.currentUser.role === 'manager' ? '' : 'none';
+    renderCalendar();
+  }
+}
+
+function showBoardView(userId) {
+  document.getElementById('task-board').classList.remove('hidden');
+  document.getElementById('add-task-fab').classList.remove('hidden');
+  const isElevated = state.currentUser.role === 'admin' || state.currentUser.role === 'manager';
+  if (isElevated) {
+    if (state.view === 'user-tasks') {
+      const targetUser = getUsers().find(u => u.id === state.targetUserId);
+      setBreadcrumb([{label:'Home', fn:'goAdminHome'}, {label:'User Tasks', fn:'goToUserList'}, {label: targetUser?.name || 'User'}]);
+    } else {
+      setBreadcrumb([{label:'Home', fn:'goAdminHome'}, {label:'My Tasks'}]);
+    }
+  }
+  renderTasks(userId);
+  startDeadlineChecker();
+}
+
+function showTimelineView(userId) {
+  document.getElementById('timeline-view').classList.remove('hidden');
+  document.getElementById('add-task-fab').classList.remove('hidden');
+  const isElevated = state.currentUser.role === 'admin' || state.currentUser.role === 'manager';
+  const targetUser = getUsers().find(u => u.id === userId);
+  document.getElementById('timeline-title').textContent = isElevated && state.view === 'user-tasks' 
+    ? `Timeline: ${targetUser?.name}` 
+    : 'My Timeline';
+  if (isElevated) {
+    if (state.view === 'user-tasks') {
+      setBreadcrumb([{label:'Home', fn:'goAdminHome'}, {label:'User Tasks', fn:'goToUserList'}, {label: targetUser?.name || 'User'}]);
+    } else {
+      setBreadcrumb([{label:'Home', fn:'goAdminHome'}, {label:'My Timeline'}]);
+    }
+  }
+  renderTimeline(userId);
+  startDeadlineChecker();
+}
+
+function goAdminHome() { showView('admin-home'); }
+function goToMyTasks() { state.targetUserId = null; state.view = 'my-tasks'; showView('my-tasks'); }
+function goToUserList() { showView('user-list'); }
+function goToLeaveCalendar() { showView('calendar'); }
+
+function setBreadcrumb(items) {
+  const bc = document.getElementById('breadcrumb');
+  bc.classList.remove('hidden');
+  bc.innerHTML = items.map((item, i) => {
+    if (item.fn) return `<span class="breadcrumb-item" onclick="${item.fn}()">${item.label}</span>`;
+    return `<span class="breadcrumb-current">${item.label}</span>`;
+  }).join('<span class="breadcrumb-sep"> / </span>');
+}
+
+function switchToBoard() {
+  state.currentViewMode = 'board';
+  const userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id;
+  showBoardView(userId);
+}
+
+function switchToTimeline() {
+  state.currentViewMode = 'timeline';
+  const userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id;
+  showTimelineView(userId);
+}
+
+function setTimelineScale(scale) {
+  state.timelineScale = scale;
+  document.querySelectorAll('.timeline-scale-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.scale === scale);
+  });
+  const userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id;
+  renderTimeline(userId);
+}
+
+/* ============================================================
+   LEAVE MANAGEMENT
+   ============================================================ */
+function openAddLeave() {
+  var role = state.currentUser ? state.currentUser.role : '';
+  if (role !== 'manager' && role !== 'admin') { toast('Only managers can manage leave.', 'error'); return; }
+  state.editingLeaveId = null;
+  document.getElementById('leave-modal-title').textContent = 'Add Leave';
+  const _delBtn = document.getElementById('delete-leave-btn');
+  _delBtn.classList.add('hidden');
+  _delBtn.onclick = null;
+  
+  // Populate user dropdown
+  const userSelect = document.getElementById('leave-user');
+  userSelect.innerHTML = '<option value="">Select employee...</option>';
+  const users = getUsers().filter(u => u.role !== 'admin');
+  users.forEach(u => {
+    const option = document.createElement('option');
+    option.value = u.id;
+    option.textContent = `${u.name} (${u.username})`;
+    userSelect.appendChild(option);
+  });
+  
+  document.getElementById('leave-type').value = 'lieu';
+  const today = new Date();
+  const todayStr = today.toISOString().slice(0, 10);
+  document.getElementById('leave-start').value = todayStr;
+  document.getElementById('leave-end').value = todayStr;
+  document.getElementById('leave-reason').value = '';
+  
+  openModal('leave-modal');
+}
+
+function openEditLeave(leaveId) {
+  const leave = getLeaves().find(l => l.id === leaveId);
+  if (!leave) return;
+  
+  state.editingLeaveId = leaveId;
+  document.getElementById('leave-modal-title').textContent = 'Edit Leave';
+  const delBtn = document.getElementById('delete-leave-btn');
+  delBtn.classList.remove('hidden');
+  delBtn.onclick = function() { deleteLeaveById(leaveId); };
+  
+  // Populate user dropdown
+  const userSelect = document.getElementById('leave-user');
+  userSelect.innerHTML = '<option value="">Select employee...</option>';
+  const users = getUsers().filter(u => u.role !== 'admin');
+  users.forEach(u => {
+    const option = document.createElement('option');
+    option.value = u.id;
+    option.textContent = `${u.name} (${u.username})`;
+    if (u.id === leave.userId) option.selected = true;
+    userSelect.appendChild(option);
+  });
+  
+  document.getElementById('leave-type').value = leave.type;
+  // Use stored date strings directly
+  document.getElementById('leave-start').value = leave.startDate || (leave.start ? leave.start.slice(0, 10) : '');
+  document.getElementById('leave-end').value = leave.endDate || (leave.end ? leave.end.slice(0, 10) : '');
+  document.getElementById('leave-reason').value = leave.reason || '';
+  
+  openModal('leave-modal');
+}
+
+async function saveLeave() {
+  const userId = document.getElementById('leave-user').value;
+  const type = document.getElementById('leave-type').value;
+  const startDate = document.getElementById('leave-start').value;
+  const endDate = document.getElementById('leave-end').value;
+  const reason = document.getElementById('leave-reason').value.trim();
+  if (!userId || !startDate || !endDate) { toast('Please fill in all required fields.', 'error'); return; }
+  if (startDate > endDate) { toast('End date must be on or after start date.', 'error'); return; }
+
+  try {
+    if (state.editingLeaveId) {
+      const updated = await API.put(`/leaves/${state.editingLeaveId}`, { userId, type, startDate, endDate, reason });
+      const idx = cache.leaves.findIndex(l => l.id === state.editingLeaveId);
+      if (idx !== -1) cache.leaves[idx] = updated;
+      toast('Leave updated successfully!', 'success');
+    } else {
+      const newLeave = await API.post('/leaves', { userId, type, startDate, endDate, reason });
+      cache.leaves.push(newLeave);
+      const typeLabel = type === 'awol' ? 'AWOL' : type === 'loa' ? 'Leave of Absence' : 'Lieu Day';
+      const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString();
+      pushNotification(userId,
+        type === 'awol' ? '🔴 AWOL Recorded' : type === 'loa' ? '🔵 Leave of Absence' : '🟢 Lieu Day Added',
+        typeLabel + ' recorded from ' + fmtDate(startDate) + ' to ' + fmtDate(endDate),
+        newLeave.id, { type: 'leave', leaveType: type }
+      );
+      toast('Leave added successfully!', 'success');
+    }
+  } catch(err) { toast(err.message || 'Failed to save leave.', 'error'); return; }
+
+  closeModal('leave-modal');
+  if (state.view === 'calendar') renderCalendar();
+  else renderLeaveCalendar();
+}
+
+async function deleteLeaveById(leaveId) {
+  if (!leaveId) { toast('No leave ID provided.', 'error'); return; }
+  if (!confirm('Delete this leave record?')) return;
+  try {
+    await API.del(`/leaves/${leaveId}`);
+    cache.leaves = cache.leaves.filter(l => l.id !== leaveId);
+    state.editingLeaveId = null;
+    toast('Leave removed.', 'info');
+    closeModal('leave-modal');
+    if (state.view === 'calendar') renderCalendar();
+    else renderLeaveCalendar();
+  } catch(err) { toast(err.message || 'Failed to delete leave.', 'error'); }
+}
+
+function renderLeaveCalendar() {
+  const container = document.getElementById('leave-calendar-container');
+  const grid = document.getElementById('leave-calendar-grid');
+  const header = document.getElementById('leave-calendar-header');
+  const body = document.getElementById('leave-calendar-body');
+  
+  const leaves = getLeaves();
+  const users = getUsers().filter(u => u.role !== 'admin');
+  
+  // Calculate date range (show next 3 months)
+  const now = new Date();
+  const startDate = new Date(now);
+  startDate.setDate(1); // Start of current month
+  const endDate = new Date(now);
+  endDate.setMonth(endDate.getMonth() + 3);
+  
+  // Generate header cells (weeks)
+  header.innerHTML = '';
+  body.innerHTML = '';
+  
+  let current = new Date(startDate);
+  const weekWidth = 120;
+  let weekCount = 0;
+  
+  while (current < endDate) {
+    const cell = document.createElement('div');
+    cell.className = 'leave-calendar-header-cell';
+    cell.style.width = weekWidth + 'px';
+    const weekEnd = new Date(current);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+    cell.textContent = `${current.getMonth()+1}/${current.getDate()} - ${weekEnd.getMonth()+1}/${weekEnd.getDate()}`;
+    header.appendChild(cell);
+    
+    current.setDate(current.getDate() + 7);
+    weekCount++;
+  }
+  
+  // Add grid lines
+  const gridLines = document.createElement('div');
+  gridLines.className = 'leave-calendar-grid-lines';
+  for (let i = 0; i < weekCount; i++) {
+    const line = document.createElement('div');
+    line.className = 'leave-calendar-grid-line';
+    line.style.width = weekWidth + 'px';
+    gridLines.appendChild(line);
+  }
+  body.appendChild(gridLines);
+  
+  // Add today line
+  if (now >= startDate && now <= endDate) {
+    const totalMs = endDate - startDate;
+    const elapsed = now - startDate;
+    const pct = (elapsed / totalMs) * 100;
+    const todayLine = document.createElement('div');
+    todayLine.className = 'leave-calendar-today-line';
+    todayLine.style.left = `calc(200px + ${pct}%)`;
+    body.appendChild(todayLine);
+  }
+  
+  // Render user rows with leave blocks
+  if (users.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'text-align:center;padding:60px;color:var(--text3);font-size:13px;';
+    empty.textContent = 'No users to display';
+    body.appendChild(empty);
+    return;
+  }
+  
+  users.forEach(user => {
+    const row = document.createElement('div');
+    row.className = 'leave-calendar-row';
+    
+    const label = document.createElement('div');
+    label.className = 'leave-calendar-row-label';
+    label.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(user.name)}</span>`;
+    row.appendChild(label);
+    
+    const content = document.createElement('div');
+    content.className = 'leave-calendar-row-content';
+    
+    // Get user's leaves
+    const userLeaves = leaves.filter(l => l.userId === user.id);
+    
+    userLeaves.forEach(leave => {
+      const leaveStart = new Date((leave.startDate || leave.start) + 'T00:00:00');
+      const leaveEnd = new Date((leave.endDate || leave.end) + 'T23:59:59');
+      
+      // Calculate position
+      const totalMs = endDate - startDate;
+      const startOffset = ((leaveStart - startDate) / totalMs) * 100;
+      const duration = ((leaveEnd - leaveStart) / totalMs) * 100;
+      
+      const block = document.createElement('div');
+      block.className = `leave-block ${leave.type}`;
+      block.style.left = `${startOffset}%`;
+      block.style.width = `${Math.max(duration, 1)}%`;
+      
+      const typeLabels = { lieu: 'Lieu', loa: 'LOA', awol: 'AWOL' };
+      block.innerHTML = `<span class="leave-label">${typeLabels[leave.type]}</span>
+        <span class="leave-duration">${formatDateShort(leaveStart)} - ${formatDateShort(leaveEnd)}</span>`;
+      
+      block.onclick = (e) => {
+        e.stopPropagation();
+        openEditLeave(leave.id);
+      };
+      
+      content.appendChild(block);
+    });
+    
+    row.appendChild(content);
+    body.appendChild(row);
+  });
+}
+
+function formatDateShort(date) {
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+/* ============================================================
+   LEAVE/TASK CONFLICT CHECKING
+   ============================================================ */
+function checkLeaveConflict(userId, start, end) {
+  const leaves = getLeaves().filter(l => l.userId === userId);
+  const taskStart = new Date(start);
+  const taskEnd = new Date(end);
+  
+  return leaves.filter(leave => {
+    // Support both old ISO and new date-string format
+    var leaveStart = leave.startDate ? new Date(leave.startDate + 'T00:00:00') : new Date(leave.start);
+    var leaveEnd = leave.endDate ? new Date(leave.endDate + 'T23:59:59') : new Date(leave.end);
+    return (taskStart < leaveEnd && taskEnd > leaveStart);
+  });
+}
+
+function notifyManagerOfLeaveConflict(task, conflictingLeaves) {
+  const managers = getUsers().filter(u => u.role === 'manager' || u.role === 'admin');
+  const user = getUsers().find(u => u.id === task.userId);
+  
+  const leaveTypes = conflictingLeaves.map(l => {
+    const types = { lieu: 'Lieu Day', loa: 'Leave of Absence', awol: 'AWOL' };
+    return types[l.type];
+  }).join(', ');
+  
+  managers.forEach(manager => {
+    if (manager.id === state.currentUser.id) return; // Don't notify self
+    
+    pushNotification(manager.id,
+      '🚫 Task Conflicts with Leave',
+      `Task "${task.title}" for ${user?.name} overlaps with ${leaveTypes}. Task cannot be created during this period.`,
+      task.id,
+      { type: 'leave-conflict', leaveIds: conflictingLeaves.map(l => l.id), taskId: task.id }
+    );
+  });
+}
+
+/* ============================================================
+   TIMELINE RENDERING (Monday.com Style)
+   ============================================================ */
+function renderTimeline(userId) {
+  const container = document.getElementById('timeline-container');
+  const grid = document.getElementById('timeline-grid');
+  const header = document.getElementById('timeline-header');
+  const body = document.getElementById('timeline-body');
+  
+  let tasks = getTasks().filter(t => t.userId === userId && !t.cancelled && !t.done);
+  
+  // Sort by priority then start date
+  tasks.sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority - b.priority;
+    return new Date(a.start) - new Date(b.start);
+  });
+
+  // Calculate date range
+  const now = new Date();
+  let startDate, endDate;
+  
+  if (tasks.length === 0) {
+    startDate = new Date(now);
+    endDate = new Date(now);
+    endDate.setDate(endDate.getDate() + 7);
+  } else {
+    const dates = tasks.flatMap(t => [new Date(t.start), new Date(t.deadline)]);
+    startDate = new Date(Math.min(...dates));
+    endDate = new Date(Math.max(...dates));
+    // Add buffer
+    startDate.setDate(startDate.getDate() - 2);
+    endDate.setDate(endDate.getDate() + 3);
+  }
+
+  // Generate header cells based on scale
+  header.innerHTML = '';
+  body.innerHTML = '';
+  
+  const scale = state.timelineScale;
+  let cellWidth, cellCount;
+  let current = new Date(startDate);
+  
+  if (scale === 'day') {
+    cellWidth = 60;
+    const diffTime = endDate - startDate;
+    cellCount = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    for (let i = 0; i < cellCount; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'timeline-header-cell';
+      cell.style.width = cellWidth + 'px';
+      const d = new Date(startDate);
+      d.setDate(d.getDate() + i);
+      const isToday = d.toDateString() === now.toDateString();
+      if (isToday) cell.classList.add('today');
+      cell.textContent = d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
+      header.appendChild(cell);
+    }
+  } else if (scale === 'week') {
+    cellWidth = 120;
+    const diffTime = endDate - startDate;
+    cellCount = Math.ceil(diffTime / (1000 * 60 * 60 * 24 * 7)) + 1;
+    for (let i = 0; i < cellCount; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'timeline-header-cell';
+      cell.style.width = cellWidth + 'px';
+      const d = new Date(startDate);
+      d.setDate(d.getDate() + (i * 7));
+      const weekEnd = new Date(d);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      cell.textContent = `${d.getMonth()+1}/${d.getDate()} - ${weekEnd.getMonth()+1}/${weekEnd.getDate()}`;
+      header.appendChild(cell);
+    }
+  } else if (scale === 'month') {
+    cellWidth = 150;
+    let months = [];
+    let d = new Date(startDate);
+    while (d <= endDate) {
+      months.push(new Date(d));
+      d.setMonth(d.getMonth() + 1);
+    }
+    cellCount = months.length;
+    months.forEach(m => {
+      const cell = document.createElement('div');
+      cell.className = 'timeline-header-cell';
+      cell.style.width = cellWidth + 'px';
+      cell.textContent = m.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      header.appendChild(cell);
+    });
+  }
+
+  // Add grid lines
+  const gridLines = document.createElement('div');
+  gridLines.className = 'timeline-grid-lines';
+  for (let i = 0; i < cellCount; i++) {
+    const line = document.createElement('div');
+    line.className = 'timeline-grid-line';
+    line.style.width = (scale === 'day' ? 60 : scale === 'week' ? 120 : 150) + 'px';
+    const d = new Date(startDate);
+    if (scale === 'day') d.setDate(d.getDate() + i);
+    else if (scale === 'week') d.setDate(d.getDate() + (i * 7));
+    else d.setMonth(d.getMonth() + i);
+    if (d.getDay() === 0 || d.getDay() === 6) line.classList.add('weekend');
+    gridLines.appendChild(line);
+  }
+  body.appendChild(gridLines);
+
+  // Add today line
+  if (now >= startDate && now <= endDate) {
+    const todayLine = document.createElement('div');
+    todayLine.className = 'timeline-today-line';
+    const totalMs = endDate - startDate;
+    const elapsed = now - startDate;
+    const pct = (elapsed / totalMs) * 100;
+    todayLine.style.left = `calc(200px + ${pct}%)`;
+    body.appendChild(todayLine);
+  }
+
+  // Render task rows
+  if (tasks.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'text-align:center;padding:60px;color:var(--text3);font-size:13px;';
+    empty.innerHTML = '📭 No active tasks to display<br><span style="font-size:11px;opacity:0.7;">Add tasks to see them on the timeline</span>';
+    body.appendChild(empty);
+  } else {
+    tasks.forEach(task => {
+      const row = document.createElement('div');
+      row.className = 'timeline-row';
+      
+      const label = document.createElement('div');
+      label.className = 'timeline-row-label';
+      label.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(task.title)}</span>
+        <span style="margin-left:auto;font-size:10px;color:var(--text3);">P${task.priority}</span>`;
+      row.appendChild(label);
+      
+      const content = document.createElement('div');
+      content.className = 'timeline-row-content';
+      
+      // Calculate bar position
+      const taskStart = new Date(task.start);
+      const taskEnd = new Date(task.deadline);
+      const totalMs = endDate - startDate;
+      const startOffset = ((taskStart - startDate) / totalMs) * 100;
+      const duration = ((taskEnd - taskStart) / totalMs) * 100;
+      
+      const bar = document.createElement('div');
+      bar.className = `timeline-bar p${task.priority}`;
+      bar.style.left = `${startOffset}%`;
+      bar.style.width = `${Math.max(duration, 2)}%`;
+      bar.innerHTML = `<span class="bar-title">${escHtml(task.title)}</span>
+        <span class="bar-time">${formatTimeShort(taskStart)} - ${formatTimeShort(taskEnd)}</span>`;
+      
+      // Check for overlaps
+      const overlaps = checkTaskOverlap(task, tasks);
+      if (overlaps.length > 0) {
+        const hasCritical = overlaps.some(o => o.priority <= task.priority);
+        bar.classList.add(hasCritical ? 'overlap-critical' : 'overlap-warning');
+      }
+      
+      bar.onclick = (e) => {
+        e.stopPropagation();
+        openEditTask(task.id);
+      };
+      
+      content.appendChild(bar);
+      row.appendChild(content);
+      body.appendChild(row);
+    });
+  }
+
+  // Update view toggle buttons
+  document.getElementById('view-board-btn').classList.toggle('active', state.currentViewMode === 'board');
+  document.getElementById('view-timeline-btn').classList.toggle('active', state.currentViewMode === 'timeline');
+}
+
+function formatTimeShort(date) {
+  return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+/* ============================================================
+   OVERLAP DETECTION & RESOLUTION
+   ============================================================ */
+function checkTaskOverlap(task, allTasks) {
+  const taskStart = new Date(task.start);
+  const taskEnd = new Date(task.deadline);
+  
+  return allTasks.filter(t => {
+    if (t.id === task.id) return false;
+    const otherStart = new Date(t.start);
+    const otherEnd = new Date(t.deadline);
+    return (taskStart < otherEnd && taskEnd > otherStart);
+  });
+}
+
+function resolveOverlaps(newTask, existingTasks) {
+  const overlaps = checkTaskOverlap(newTask, existingTasks);
+  if (overlaps.length === 0) return { resolved: true, moved: false, overlaps: [] };
+  
+  // Sort overlaps by priority (lower number = higher priority)
+  overlaps.sort((a, b) => a.priority - b.priority);
+  
+  const newPriority = parseInt(newTask.priority);
+  const conflicts = overlaps.filter(o => o.priority <= newPriority);
+  
+  if (conflicts.length > 0) {
+    // New task has lower or equal priority, must be moved
+    const lastConflict = conflicts.reduce((latest, t) => {
+      const tEnd = new Date(t.deadline);
+      return tEnd > latest ? tEnd : latest;
+    }, new Date(0));
+    
+    const duration = new Date(newTask.deadline) - new Date(newTask.start);
+    const newStart = new Date(lastConflict.getTime() + 60000); // 1 min buffer
+    const newDeadline = new Date(newStart.getTime() + duration);
+    
+    return {
+      resolved: true,
+      moved: true,
+      overlaps: conflicts,
+      newStart: newStart.toISOString(),
+      newDeadline: newDeadline.toISOString()
+    };
+  }
+  
+  return { resolved: true, moved: false, overlaps: overlaps };
+}
+
+function notifyManagerOfOverlap(task, overlaps, wasMoved) {
+  const managers = getUsers().filter(u => u.role === 'manager' || u.role === 'admin');
+  const user = getUsers().find(u => u.id === task.userId);
+  
+  const overlapNames = overlaps.map(o => `"${o.title}"`).join(', ');
+  const severity = overlaps.some(o => o.priority <= task.priority) ? 'critical' : 'warning';
+  
+  managers.forEach(manager => {
+    pushNotification(manager.id, 
+      `⚠️ Task Overlap ${severity === 'critical' ? 'Resolved' : 'Detected'}`,
+      `${user?.name || 'A user'}'s task "${task.title}" overlaps with ${overlapNames}.${wasMoved ? ' Task was auto-rescheduled.' : ''}`,
+      task.id,
+      { type: 'overlap', severity, taskId: task.id, overlapIds: overlaps.map(o => o.id) }
+    );
+  });
+}
+
+/* ============================================================
+   TASK RENDERING
+   ============================================================ */
+function renderTasks(userId) {
+  const board = document.getElementById('task-board');
+  let tasks = getTasks().filter(t => t.userId === userId);
+  const isElevated = state.currentUser.role === 'admin' || state.currentUser.role === 'manager';
+
+  // Sort: active by priority → cancelled → done
+  tasks.sort((a, b) => {
+    const statusOrder = (t) => t.done ? 2 : t.cancelled ? 1 : 0;
+    if (statusOrder(a) !== statusOrder(b)) return statusOrder(a) - statusOrder(b);
+    if (!a.done && !a.cancelled && !b.done && !b.cancelled) return a.priority - b.priority;
+    return 0;
+  });
+
+  if (tasks.length === 0) {
+    board.innerHTML = `<div class="board-empty"><div class="board-empty-icon">📭</div><div class="board-empty-text">No tasks yet</div><div style="color:var(--text3);font-size:12px;">Click "Add Task" to create your first task</div></div>`;
+    return;
+  }
+
+  board.innerHTML = '';
+  const now = new Date();
+  let lastPriority = null;
+  let shownCancelledHeader = false;
+  let shownDoneHeader = false;
+
+  tasks.forEach(task => {
+    const deadline = new Date(task.deadline);
+    const hoursLeft = (deadline - now) / 1000 / 60 / 60;
+    const isActive = !task.done && !task.cancelled;
+    const isDue = isActive && hoursLeft <= 24 && hoursLeft > 0;
+    const isOverdue = isActive && hoursLeft <= 0;
+    const isWarning = isActive && hoursLeft <= 72 && hoursLeft > 24;
+
+    const checkedCount = task.description.filter(d => d.checked).length;
+    const totalItems = task.description.length;
+    const pct = totalItems > 0 ? Math.round((checkedCount / totalItems) * 100) : 100;
+    const allChecked = totalItems === 0 || checkedCount === totalItems;
+
+    // Section dividers
+    if (isActive && lastPriority !== task.priority) {
+      const pLabels = {1:'Critical',2:'High',3:'Medium',4:'Low',5:'Minimal'};
+      board.insertAdjacentHTML('beforeend', `
+        <div class="board-section">
+          <span class="section-label">Priority ${task.priority} — ${pLabels[task.priority]}</span>
+          <span class="section-line"></span>
+        </div>
+      `);
+      lastPriority = task.priority;
+    }
+    if (task.cancelled && !shownCancelledHeader) {
+      board.insertAdjacentHTML('beforeend', `
+        <div class="board-section">
+          <span class="section-label" style="color:var(--danger)">🚫 Cancelled Tasks</span>
+          <span class="section-line" style="background:rgba(239,68,68,0.2)"></span>
+        </div>
+      `);
+      shownCancelledHeader = true;
+    }
+    if (task.done && !shownDoneHeader) {
+      board.insertAdjacentHTML('beforeend', `
+        <div class="board-section">
+          <span class="section-label" style="color:var(--success)">✅ Completed Tasks</span>
+          <span class="section-line" style="background:rgba(34,197,94,0.2)"></span>
+        </div>
+      `);
+      shownDoneHeader = true;
+    }
+
+    let flickerClass = '';
+    if (isOverdue) flickerClass = 'flicker-critical';
+    else if (isDue) flickerClass = 'flicker-critical';
+    else if (isWarning) flickerClass = 'flicker-warning';
+
+    let deadlineStr = formatDeadline(deadline);
+    let deadlineClass = isOverdue ? 'urgent' : isDue ? 'urgent' : isWarning ? 'warning' : '';
+
+    // Determine footer content
+    let footerContent = '';
+    if (task.cancelled) {
+      footerContent = `<span class="cancelled-tag">🚫 Cancelled</span>
+        ${isElevated ? `<button class="btn-secondary" style="font-size:10px;padding:5px 10px;" onclick="reopenTask(event,'${task.id}')">🔄 Reopen</button>` : ''}`;
+    } else if (task.done) {
+      footerContent = `<button class="done-btn is-done" disabled>✓ Completed</button>`;
+    } else {
+      footerContent = `<button class="done-btn" onclick="markDone(event,'${task.id}')" ${!allChecked ? 'disabled data-tip="Tick all checklist items above before marking done"' : 'data-tip="Mark this task as completed"'}>
+        ${!allChecked ? `⬜ ${checkedCount}/${totalItems} Done` : '✓ Mark Done'}
+      </button>`;
+    }
+
+    // Checklist: disable interaction for cancelled/done
+    const checklistDisabled = task.cancelled || task.done;
+
+    const card = document.createElement('div');
+    card.className = `task-card p${task.priority} ${flickerClass} ${task.done ? 'done' : ''} ${task.cancelled ? 'cancelled' : ''}`;
+    card.dataset.id = task.id;
+    card.innerHTML = `
+      <div class="card-priority-bar"></div>
+      <div class="card-body">
+        <div class="card-header">
+          <div class="card-title">${escHtml(task.title)}</div>
+          <div class="priority-badge">${task.priority}</div>
+        </div>
+        ${task.cancelled && task.cancelReason ? `<div class="cancel-reason">Reason: ${escHtml(task.cancelReason)}</div>` : ''}
+        <div class="card-meta">
+          <span class="meta-item"><span class="icon">👤</span>${escHtml(task.requestor)}</span>
+          <span class="meta-item meta-deadline ${deadlineClass}"><span class="icon">⏰</span>${deadlineStr}${isOverdue?' (OVERDUE)':isDue?' (TODAY)':''}</span>
+          ${task.cancelledAt ? `<span class="meta-item"><span class="icon">🚫</span>Cancelled ${formatTime(new Date(task.cancelledAt))}</span>` : ''}
+          ${task.doneAt ? `<span class="meta-item"><span class="icon">✅</span>Done ${formatTime(new Date(task.doneAt))}</span>` : ''}
+        </div>
+        ${totalItems > 0 ? `
+        <div class="checklist-preview">
+          <div class="checklist-bar"><div class="checklist-fill" style="width:${pct}%"></div></div>
+          <span>${checkedCount}/${totalItems}</span>
+        </div>` : ''}
+      </div>
+      <div class="card-expand-section" id="expand-${task.id}">
+        ${totalItems > 0 ? `<div>
+          <div class="expand-label">Checklist</div>
+          <div class="checklist-items">
+            ${task.description.map((d, idx) => `
+              <div class="checklist-item ${d.checked ? 'checked' : ''}" id="cli-${task.id}-${idx}">
+                <input type="checkbox" id="chk-${task.id}-${idx}" ${d.checked ? 'checked' : ''} ${checklistDisabled ? 'disabled' : ''}
+                  onchange="toggleCheck('${task.id}', ${idx}, this.checked)">
+                <label for="chk-${task.id}-${idx}">${escHtml(d.text)}</label>
+              </div>
+            `).join('')}
+          </div>
+        </div>` : `<div style="font-size:12px;color:var(--text3);">${task.cancelled ? 'Task was cancelled.' : 'No checklist items — task can be marked done directly.'}</div>`}
+      </div>
+      <div class="card-footer">
+        ${footerContent}
+        <span class="card-right-hint">click to expand</span>
+      </div>
+    `;
+
+    card.querySelector('.card-body').addEventListener('click', () => toggleExpand(task.id));
+    card.querySelector('.card-footer').addEventListener('click', (e) => {
+      if (e.target.closest('.done-btn') || e.target.closest('.btn-secondary')) return;
+      toggleExpand(task.id);
+    });
+    card.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      showContextMenu(e, task.id);
+    });
+
+    board.appendChild(card);
+  });
+}
+
+function toggleExpand(taskId) {
+  const el = document.getElementById('expand-' + taskId);
+  if (!el) return;
+  el.classList.toggle('open');
+  const card = document.querySelector(`.task-card[data-id="${taskId}"]`);
+  if (el.classList.contains('open')) {
+    card?.querySelector('.card-right-hint')?.textContent && (card.querySelector('.card-right-hint').textContent = 'click to collapse');
+  } else {
+    card?.querySelector('.card-right-hint')?.textContent && (card.querySelector('.card-right-hint').textContent = 'click to expand');
+  }
+}
+
+async function toggleCheck(taskId, idx, checked) {
+  const tasks = getTasks();
+  const task = tasks.find(t => t.id === taskId);
+  if (!task) return;
+  task.description[idx].checked = checked;
+  const item = document.getElementById(`cli-${taskId}-${idx}`);
+  if (item) item.classList.toggle('checked', checked);
+  const allChecked = task.description.every(d => d.checked);
+  const doneBtn = document.querySelector(`.task-card[data-id="${taskId}"] .done-btn`);
+  if (doneBtn && !task.done) {
+    doneBtn.disabled = !allChecked;
+    const total = task.description.length;
+    const checkedCount = task.description.filter(d => d.checked).length;
+    doneBtn.textContent = allChecked ? '✓ Mark Done' : `⬜ ${checkedCount}/${total} Done`;
+  }
+  const total = task.description.length;
+  const checkedCount = task.description.filter(d => d.checked).length;
+  const pct = total > 0 ? Math.round((checkedCount / total) * 100) : 100;
+  const fill = document.querySelector(`.task-card[data-id="${taskId}"] .checklist-fill`);
+  if (fill) fill.style.width = pct + '%';
+  const preview = document.querySelector(`.task-card[data-id="${taskId}"] .checklist-preview span`);
+  if (preview) preview.textContent = `${checkedCount}/${total}`;
+  API.put(`/tasks/${taskId}`, { description: task.description }).catch(() => {});
+}
+
+async function markDone(e, taskId) {
+  e.stopPropagation();
+  const tasks = getTasks();
+  const task = tasks.find(t => t.id === taskId);
+  if (!task) return;
+  const allChecked = task.description.length === 0 || task.description.every(d => d.checked);
+  if (!allChecked) { toast('Complete all checklist items first!', 'error'); return; }
+  task.done = true;
+  task.doneAt = new Date().toISOString();
+  try {
+    await API.put(`/tasks/${taskId}`, { done: true, doneAt: task.doneAt });
+    addLog({ taskId: task.id, taskTitle: task.title, action: 'done', actorName: state.currentUser.name, userId: task.userId });
+    toast('Task marked as done! ✓', 'success');
+    const userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id;
+    if (state.currentViewMode === 'timeline') renderTimeline(userId);
+    else renderTasks(userId);
+  } catch(err) { task.done = false; task.doneAt = null; toast('Failed to update task.', 'error'); }
+}
+
+async function confirmDelete() {
+  if (!state.deleteTaskId) return;
+  const tasks = getTasks();
+  const task = tasks.find(t => t.id === state.deleteTaskId);
+  const id = state.deleteTaskId;
+  state.deleteTaskId = null;
+  closeModal('confirm-modal');
+  try {
+    await API.del(`/tasks/${id}`);
+    if (task) addLog({ taskId: task.id, taskTitle: task.title, action: 'deleted', actorName: state.currentUser.name, userId: task.userId });
+    cache.tasks = cache.tasks.filter(t => t.id !== id);
+    toast('Task deleted.', 'info');
+  } catch(err) { toast('Failed to delete task.', 'error'); return; }
+  const userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id;
+  if (state.currentViewMode === 'timeline') renderTimeline(userId);
+  else renderTasks(userId);
+}
+
+async function confirmCancel() {
+  if (!state.cancelTaskId) return;
+  const reason = document.getElementById('cancel-reason-input').value.trim();
+  const tasks = getTasks();
+  const task = tasks.find(t => t.id === state.cancelTaskId);
+  state.cancelTaskId = null;
+  closeModal('cancel-modal');
+  if (!task) return;
+  try {
+    const updated = await API.put(`/tasks/${task.id}`, { cancelled: true, cancelReason: reason || '' });
+    Object.assign(task, updated);
+    addLog({ taskId: task.id, taskTitle: task.title, action: 'cancelled', actorName: state.currentUser.name, userId: task.userId });
+    if (task.userId !== state.currentUser.id) {
+      pushNotification(task.userId, '🚫 Task Cancelled', `"${task.title}" was cancelled by ${state.currentUser.name}${reason ? ': ' + reason : '.'}`, task.id);
+    }
+    toast('Task cancelled.', 'info');
+  } catch(err) { toast('Failed to cancel task.', 'error'); return; }
+  const userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id;
+  if (state.currentViewMode === 'timeline') renderTimeline(userId);
+  else renderTasks(userId);
+}
+
+async function reopenTask(e, taskId) {
+  if (e) e.stopPropagation();
+  const tasks = getTasks();
+  const task = tasks.find(t => t.id === taskId);
+  if (!task) return;
+  try {
+    const updated = await API.put(`/tasks/${taskId}`, { cancelled: false, cancelReason: '' });
+    Object.assign(task, updated);
+    addLog({ taskId: task.id, taskTitle: task.title, action: 'reopened', actorName: state.currentUser.name, userId: task.userId });
+    if (task.userId !== state.currentUser.id) {
+      pushNotification(task.userId, '🔄 Task Reopened', `"${task.title}" has been reopened by ${state.currentUser.name}.`, task.id);
+    }
+    toast('Task reopened! ✓', 'success');
+  } catch(err) { toast('Failed to reopen task.', 'error'); return; }
+
+/* ============================================================
+   CONTEXT MENU
+   ============================================================ */
+function showContextMenu(e, taskId) {
+  state.contextTaskId = taskId;
+  const task = getTasks().find(t => t.id === taskId);
+  const isElevated = state.currentUser.role === 'admin' || state.currentUser.role === 'manager';
+  const menu = document.getElementById('context-menu');
+
+  // Show/hide items based on role and task state
+  const editBtn   = document.getElementById('ctx-edit');
+  const cancelBtn = document.getElementById('ctx-cancel');
+  const reopenBtn = document.getElementById('ctx-reopen');
+  const deleteBtn = document.getElementById('ctx-delete');
+
+  // Edit: elevated roles always; user only on their own active tasks
+  const canEdit = isElevated || (!task.done && !task.cancelled);
+  editBtn.style.display = (canEdit && !task.cancelled && !task.done) ? '' : 'none';
+
+  // Cancel: only elevated, only on active tasks
+  cancelBtn.style.display = (isElevated && !task.cancelled && !task.done) ? '' : 'none';
+
+  // Reopen: only elevated, only on cancelled tasks
+  reopenBtn.style.display = (isElevated && task.cancelled) ? '' : 'none';
+
+  // Delete: only elevated
+  deleteBtn.style.display = isElevated ? '' : 'none';
+
+  menu.classList.remove('hidden');
+  let x = e.clientX, y = e.clientY;
+  menu.style.left = x + 'px';
+  menu.style.top = y + 'px';
+  requestAnimationFrame(() => {
+    const rect = menu.getBoundingClientRect();
+    if (rect.right > window.innerWidth) menu.style.left = (x - rect.width) + 'px';
+    if (rect.bottom > window.innerHeight) menu.style.top = (y - rect.height) + 'px';
+  });
+}
+function hideContextMenu() { document.getElementById('context-menu').classList.add('hidden'); }
+document.addEventListener('click', hideContextMenu);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { hideContextMenu(); closeAllModals(); } });
+
+function ctxEdit() {
+  hideContextMenu();
+  openEditTask(state.contextTaskId);
+}
+function ctxDelete() {
+  hideContextMenu();
+  const task = getTasks().find(t => t.id === state.contextTaskId);
+  if (!task) return;
+  state.deleteTaskId = task.id;
+  document.getElementById('confirm-task-name').textContent = `"${task.title}"`;
+  openModal('confirm-modal');
+}
+function ctxReopen() {
+  hideContextMenu();
+  reopenTask(null, state.contextTaskId);
+}
+  const userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id;
+  if (state.currentViewMode === 'timeline') renderTimeline(userId);
+  else renderTasks(userId);
+}
+
+/* ============================================================
+   ADD / EDIT TASK MODAL
+   ============================================================ */
+function openAddTask() {
+  state.editingTaskId = null;
+  state.descItems = [];
+  document.getElementById('task-modal-title').textContent = 'Add New Task';
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-requestor').value = '';
+  document.getElementById('f-priority').value = '3';
+  // Set default start/end to today's work hours
+  const _wh = getWorkHours();
+  const now = new Date();
+  const workStart = new Date(now);
+  workStart.setHours(_wh.start, 0, 0, 0);
+  const workEnd = new Date(now);
+  workEnd.setHours(_wh.end, 0, 0, 0);
+  document.getElementById('f-start').value = toLocalISO(workStart);
+  document.getElementById('f-deadline').value = toLocalISO(workEnd);
+  document.getElementById('f-desc-input').value = '';
+  document.getElementById('overlap-alert').classList.add('hidden');
+  document.getElementById('leave-blocked-alert').classList.add('hidden');
+  renderDescItems();
+  openModal('task-modal');
+}
+
+function openEditTask(taskId) {
+  const task = getTasks().find(t => t.id === taskId);
+  if (!task) return;
+  state.editingTaskId = taskId;
+  state.descItems = task.description.map(d => ({ text: d.text, checked: d.checked }));
+  document.getElementById('task-modal-title').textContent = 'Edit Task';
+  document.getElementById('f-title').value = task.title;
+  document.getElementById('f-requestor').value = task.requestor;
+  document.getElementById('f-priority').value = task.priority;
+  
+  // Handle start date (fallback to createdAt if not present)
+  const startDate = task.start ? new Date(task.start) : new Date(task.createdAt);
+  document.getElementById('f-start').value = toLocalISO(startDate);
+  
+  const deadline = new Date(task.deadline);
+  document.getElementById('f-deadline').value = toLocalISO(deadline);
+  
+  // Check for overlaps
+  const allTasks = getTasks().filter(t => t.id !== taskId && t.userId === task.userId && !t.cancelled && !t.done);
+  const overlaps = checkTaskOverlap({...task, start: startDate.toISOString(), deadline: deadline.toISOString()}, allTasks);
+  
+  // Check for leave conflicts
+  const leaveConflicts = checkLeaveConflict(task.userId, startDate.toISOString(), deadline.toISOString());
+  
+  const alertEl = document.getElementById('overlap-alert');
+  const alertText = document.getElementById('overlap-alert-text');
+  const leaveAlertEl = document.getElementById('leave-blocked-alert');
+  const leaveAlertText = document.getElementById('leave-blocked-alert-text');
+  
+  if (overlaps.length > 0) {
+    const hasCritical = overlaps.some(o => o.priority <= task.priority);
+    alertEl.className = `overlap-alert ${hasCritical ? 'critical' : ''}`;
+    alertText.textContent = `This task overlaps with: ${overlaps.map(o => `"${o.title}" (P${o.priority})`).join(', ')}. ${hasCritical ? 'Rescheduling recommended.' : 'Monitoring.'}`;
+    alertEl.classList.remove('hidden');
+  } else {
+    alertEl.classList.add('hidden');
+  }
+  
+  if (leaveConflicts.length > 0) {
+    const types = { lieu: 'Lieu Day', loa: 'Leave of Absence', awol: 'AWOL' };
+    leaveAlertEl.classList.remove('hidden');
+    leaveAlertText.textContent = `This task overlaps with: ${leaveConflicts.map(l => `${types[l.type]} (${formatDateShort(new Date(l.start))} - ${formatDateShort(new Date(l.end))})`).join(', ')}`;
+  } else {
+    leaveAlertEl.classList.add('hidden');
+  }
+  
+  renderDescItems();
+  openModal('task-modal');
+}
+
+function toLocalISO(date) {
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+function addDescItem() {
+  const input = document.getElementById('f-desc-input');
+  const text = input.value.trim();
+  if (!text) return;
+  state.descItems.push({ text, checked: false });
+  input.value = '';
+  renderDescItems();
+  input.focus();
+}
+
+function removeDescItem(idx) {
+  state.descItems.splice(idx, 1);
+  renderDescItems();
+}
+
+function renderDescItems() {
+  const container = document.getElementById('f-desc-items');
+  container.innerHTML = state.descItems.map((item, i) => `
+    <div class="desc-item">
+      <span>${escHtml(item.text)}</span>
+      <button onclick="removeDescItem(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+async function saveTask() {
+  const title = document.getElementById('f-title').value.trim();
+  const requestor = document.getElementById('f-requestor').value.trim();
+  const priority = parseInt(document.getElementById('f-priority').value);
+  const start = document.getElementById('f-start').value;
+  const deadline = document.getElementById('f-deadline').value;
+
+  if (!title || !requestor || !start || !deadline) { toast('Please fill in all required fields.', 'error'); return; }
+  if (new Date(start) >= new Date(deadline)) { toast('End time must be after start time.', 'error'); return; }
+
+  const _wh = getWorkHours();
+  const _startHr = new Date(start).getHours() + new Date(start).getMinutes() / 60;
+  const _endHr = new Date(deadline).getHours() + new Date(deadline).getMinutes() / 60;
+  const _pad = h => String(h).padStart(2, '0');
+  if (_startHr < _wh.start || _endHr > _wh.end || _startHr >= _wh.end || _endHr <= _wh.start) {
+    toast(`Bookings must be within work hours: ${_pad(_wh.start)}:00 – ${_pad(_wh.end)}:00`, 'error');
+    return;
+  }
+
+  const targetUserId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id;
+  const leaveConflicts = checkLeaveConflict(targetUserId, start, deadline);
+  if (leaveConflicts.length > 0) {
+    const types = { lieu: 'Lieu Day', loa: 'Leave of Absence', awol: 'AWOL' };
+    toast(`Cannot create task: overlaps with ${leaveConflicts.map(l => types[l.type]).join(', ')}`, 'error');
+    notifyManagerOfLeaveConflict({ title, requestor, priority, start: new Date(start).toISOString(), deadline: new Date(deadline).toISOString(), userId: targetUserId }, leaveConflicts);
+    return;
+  }
+
+  const tasks = getTasks();
+  const description = state.descItems.map(d => ({ text: d.text, checked: false }));
+
+  try {
+    if (state.editingTaskId) {
+      const task = tasks.find(t => t.id === state.editingTaskId);
+      if (!task) return;
+      const otherTasks = tasks.filter(t => t.id !== state.editingTaskId && t.userId === task.userId && !t.cancelled && !t.done);
+      const overlapCheck = resolveOverlaps({ ...task, title, requestor, priority, start: new Date(start).toISOString(), deadline: new Date(deadline).toISOString() }, otherTasks);
+      const finalStart    = overlapCheck.moved ? overlapCheck.newStart    : new Date(start).toISOString();
+      const finalDeadline = overlapCheck.moved ? overlapCheck.newDeadline : new Date(deadline).toISOString();
+      const oldDesc = task.description || [];
+      const finalDesc = state.descItems.map(d => {
+        const ex = oldDesc.find(od => od.text === d.text);
+        return { text: d.text, checked: ex ? ex.checked : d.checked };
+      });
+      if (overlapCheck.moved) { toast('Task auto-rescheduled due to overlap.', 'warning'); notifyManagerOfOverlap(task, overlapCheck.overlaps, true); }
+      const updated = await API.put(`/tasks/${state.editingTaskId}`, { title, requestor, priority, start: finalStart, deadline: finalDeadline, description: finalDesc });
+      Object.assign(task, updated);
+      addLog({ taskId: task.id, taskTitle: task.title, action: 'edited', actorName: state.currentUser.name, userId: task.userId });
+      toast('Task updated!', 'success');
+    } else {
+      const existingTasks = tasks.filter(t => t.userId === targetUserId && !t.cancelled && !t.done);
+      const taskData = { title, requestor, priority, start: new Date(start).toISOString(), deadline: new Date(deadline).toISOString(), description };
+      const overlapCheck = resolveOverlaps(taskData, existingTasks);
+      if (overlapCheck.moved) { taskData.start = overlapCheck.newStart; taskData.deadline = overlapCheck.newDeadline; toast('Task auto-rescheduled due to overlap.', 'warning'); }
+      const newTask = await API.post('/tasks', { ...taskData, userId: targetUserId });
+      cache.tasks.push(newTask);
+      if (state.currentUser.role === 'admin' && targetUserId !== state.currentUser.id) {
+        pushNotification(targetUserId, `📌 New Task Assigned`, `"${title}" has been added by Admin.`, newTask.id);
+      }
+      if (overlapCheck.overlaps.length > 0) notifyManagerOfOverlap(newTask, overlapCheck.overlaps, overlapCheck.moved);
+      addLog({ taskId: newTask.id, taskTitle: newTask.title, action: 'added', actorName: state.currentUser.name, userId: newTask.userId });
+      toast('Task added! ✓', 'success');
+    }
+  } catch(err) {
+    toast(err.message || 'Failed to save task.', 'error'); return;
+  }
+
+  closeModal('task-modal');
+  const userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id;
+  if (state.currentViewMode === 'timeline') renderTimeline(userId);
+  else renderTasks(userId);
+}
+/* ============================================================
+   USER LIST (admin)
+   ============================================================ */
+function renderUserList() {
+  const grid = document.getElementById('user-grid');
+  // Show elevated action buttons
+  const isAdmin = state.currentUser.role === 'admin';
+  const isElevated = isAdmin || state.currentUser.role === 'manager';
+  const chpwBtn = document.getElementById('chpw-list-btn');
+  const multiBtn = document.getElementById('multi-task-list-btn');
+  if (chpwBtn) chpwBtn.style.display = isAdmin ? '' : 'none';
+  if (multiBtn) multiBtn.style.display = isElevated ? '' : 'none';
+  // Show all non-admin users (including managers) to managers, but admin can see everyone except built-in admin
+  const users = getUsers().filter(u => u.role !== 'admin');
+  const tasks = getTasks();
+
+  if (users.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text3);">No users registered yet. <br>Click "Register User" to add one.</div>`;
+    return;
+  }
+
+  const roleColors = { manager: '#A78BFA', user: 'var(--p4)' };
+  const roleLabels = { manager: '🏢 Manager', user: '👤 User' };
+
+  grid.innerHTML = users.map(u => {
+    const userTasks = tasks.filter(t => t.userId === u.id);
+    const active = userTasks.filter(t => !t.done && !t.cancelled).length;
+    const cancelled = userTasks.filter(t => t.cancelled).length;
+    const done = userTasks.filter(t => t.done).length;
+    const roleColor = roleColors[u.role] || 'var(--p4)';
+    const roleLabel = roleLabels[u.role] || u.role;
+    return `
+      <div class="user-card" onclick="viewUserTasks('${u.id}')">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <div class="user-card-name">${escHtml(u.name)}</div>
+          <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:12px;background:${roleColor}18;color:${roleColor};border:1px solid ${roleColor}30;">${roleLabel}</span>
+        </div>
+        <div class="user-card-username">@${escHtml(u.username)}</div>
+        <div class="user-card-stats">
+          <div class="stat"><div class="stat-num">${userTasks.length}</div><div class="stat-label">Total</div></div>
+          <div class="stat"><div class="stat-num" style="color:var(--p1)">${active}</div><div class="stat-label">Active</div></div>
+          <div class="stat"><div class="stat-num" style="color:var(--danger)">${cancelled}</div><div class="stat-label">Cancelled</div></div>
+          <div class="stat"><div class="stat-num" style="color:var(--success)">${done}</div><div class="stat-label">Done</div></div>
+        </div>
+        <div class="user-card-actions" onclick="event.stopPropagation()">
+          <button class="btn-secondary" style="flex:1;font-size:11px;padding:6px;" onclick="viewUserTasks('${u.id}')">View Tasks</button>
+          ${state.currentUser.role === 'admin' ? `<button class="btn-danger" style="font-size:11px;padding:6px 10px;" onclick="deleteUser('${u.id}')">✕</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function viewUserTasks(userId) {
+  state.targetUserId = userId;
+  state.view = 'user-tasks';
+  showView('user-tasks');
+}
+
+async function deleteUser(userId) {
+  if (!confirm('Delete this user and all their tasks?')) return;
+  try {
+    await API.del(`/users/${userId}`);
+    cache.users = cache.users.filter(u => u.id !== userId);
+    cache.tasks = cache.tasks.filter(t => t.userId !== userId);
+    toast('User deleted.', 'info');
+    renderUserList();
+  } catch(err) { toast(err.message || 'Failed to delete user.', 'error'); }
+}
+
+/* ============================================================
+   REGISTER USER
+   ============================================================ */
+function openRegisterUser() { openModal('register-modal'); setTimeout(() => document.getElementById('reg-name').focus(), 100); }
+
+async function registerUser() {
+  const name = document.getElementById("reg-name").value.trim();
+  const username = document.getElementById("reg-username").value.trim().toLowerCase().replace(/\s/g,"");
+  const password = document.getElementById("reg-password").value.trim();
+  const role = document.getElementById("reg-role").value;
+  if (!name || !username || !password) { toast("All fields are required.", "error"); return; }
+  try {
+    const newUser = await API.post('/users', { name, username, password, role });
+    cache.users.push(newUser);
+    document.getElementById("reg-name").value = "";
+    document.getElementById("reg-username").value = "";
+    document.getElementById("reg-password").value = "";
+    document.getElementById("reg-role").value = "user";
+    closeModal("register-modal");
+    const roleLabel = role === "admin" ? "Admin" : role === "manager" ? "Manager" : "User";
+    toast(`${roleLabel} "${name}" registered! ✓`, "success");
+    if (state.view === "user-list") renderUserList();
+  } catch(err) { toast(err.message || 'Failed to register user.', 'error'); }
+}
+
+/* ============================================================
+   WHATSAPP PARSER (Claude API)
+   ============================================================ */
+function openWhatsApp() { state.waParsed = null; document.getElementById('wa-result').classList.add('hidden'); document.getElementById('wa-use-btn').classList.add('hidden'); document.getElementById('wa-loading').classList.add('hidden'); document.getElementById('wa-text').value = ''; openModal('wa-modal'); }
+
+async function parseWhatsApp() {
+  const text = document.getElementById('wa-text').value.trim();
+  if (!text) { toast('Paste a message first.', 'error'); return; }
+  document.getElementById('wa-loading').classList.remove('hidden');
+  document.getElementById('wa-result').classList.add('hidden');
+  document.getElementById('wa-parse-btn').disabled = true;
+
+  try {
+    const prompt = `You are a task extraction assistant. Extract task information from this WhatsApp message and return ONLY a JSON object with these fields:
+- title: string (task name, short and clear)
+- requestor: string (who sent/requested the task, use "Unknown" if not clear)
+- priority: number 1-5 (1=critical/urgent, 3=medium, 5=low)
+- start: string in ISO format YYYY-MM-DDTHH:mm (use current time if not specified, today is ${new Date().toISOString().slice(0,10)})
+- deadline: string in ISO format YYYY-MM-DDTHH:mm (estimate from context, use today+3days if not specified)
+- description: array of strings (checklist steps, max 5 items, extract from message or create logical steps)
+
+Message: "${text}"
+
+Return ONLY valid JSON, no explanation.`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    state.waParsed = parsed;
+
+    const pLabels = {1:'Critical',2:'High',3:'Medium',4:'Low',5:'Minimal'};
+    document.getElementById('wa-parsed-display').innerHTML = `
+      <strong>Task:</strong> ${escHtml(parsed.title)}<br>
+      <strong>Requestor:</strong> ${escHtml(parsed.requestor)}<br>
+      <strong>Priority:</strong> ${parsed.priority} — ${pLabels[parsed.priority]}<br>
+      <strong>Start:</strong> ${formatDeadline(new Date(parsed.start))}<br>
+      <strong>Deadline:</strong> ${formatDeadline(new Date(parsed.deadline))}<br>
+      <strong>Checklist:</strong><br>
+      ${parsed.description.map((d,i) => `&nbsp;&nbsp;${i+1}. ${escHtml(d)}`).join('<br>')}
+    `;
+    document.getElementById('wa-result').classList.remove('hidden');
+    document.getElementById('wa-use-btn').classList.remove('hidden');
+  } catch (err) {
+    toast("Couldn't read the message. Try adding more detail like a deadline or task name.", 'error');
+  } finally {
+    document.getElementById('wa-loading').classList.add('hidden');
+    document.getElementById('wa-parse-btn').disabled = false;
+  }
+}
+
+function useWaParsed() {
+  if (!state.waParsed) return;
+  const p = state.waParsed;
+  closeModal('wa-modal');
+  state.editingTaskId = null;
+  state.descItems = (p.description || []).map(d => ({ text: d, checked: false }));
+  document.getElementById('task-modal-title').textContent = 'Task from WhatsApp';
+  document.getElementById('f-title').value = p.title || '';
+  document.getElementById('f-requestor').value = p.requestor || '';
+  document.getElementById('f-priority').value = p.priority || 3;
+  try {
+    document.getElementById('f-start').value = p.start.slice(0, 16);
+    document.getElementById('f-deadline').value = p.deadline.slice(0, 16);
+  } catch {}
+  renderDescItems();
+  openModal('task-modal');
+}
+
+/* ============================================================
+   LOGS
+   ============================================================ */
+function addLog({ taskId, taskTitle, action, actorName, userId }) {
+  const entry = { id: uid(), taskId, taskTitle, action, actorName, userId, timestamp: new Date().toISOString() };
+  if (!cache.logs) cache.logs = [];
+  cache.logs.unshift(entry);
+  if (cache.logs.length > 500) cache.logs.splice(500);
+  // Fire-and-forget to API
+  API.post('/logs', { taskId, taskTitle, action, actorName, userId }).catch(() => {});
+}
+
+function openLogs() {
+  const logs = getLogs();
+  const list = document.getElementById('logs-list');
+  const isAdmin = state.currentUser.role === 'admin';
+  const filtered = isAdmin ? logs : logs.filter(l => l.userId === state.currentUser.id);
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="logs-empty">📭 No activity yet</div>';
+  } else {
+    const icons = { added: '➕', done: '✅', edited: '✏️', deleted: '🗑️', cancelled: '🚫', reopened: '🔄' };
+    const colors = { added: 'var(--amber)', done: 'var(--success)', edited: 'var(--p4)', deleted: 'var(--danger)', cancelled: 'var(--danger)', reopened: '#A78BFA' };
+    list.innerHTML = filtered.map(l => {
+      const user = getUsers().find(u => u.id === l.userId);
+      return `
+        <div class="log-entry">
+          <div class="log-icon">${icons[l.action] || '📝'}</div>
+          <div class="log-content">
+            <div class="log-title" style="color:${colors[l.action]}">${l.action.toUpperCase()} — ${escHtml(l.taskTitle)}</div>
+            <div class="log-meta">by ${escHtml(l.actorName)}${isAdmin && user ? ` (for ${escHtml(user.name)})` : ''}</div>
+          </div>
+          <div class="log-time">${formatTime(new Date(l.timestamp))}</div>
+        </div>
+      `;
+    }).join('');
+  }
+  openModal('logs-modal');
+}
+
+/* ============================================================
+   NOTIFICATIONS
+   ============================================================ */
+function pushNotification(userId, title, body, taskId, metadata = null) {
+  const notif = { id: uid(), userId, title, body, taskId, read: false, timestamp: new Date().toISOString(), metadata };
+  if (!cache.notifications) cache.notifications = [];
+  cache.notifications.unshift(notif);
+  updateNotifBadge();
+  // Fire-and-forget to API
+  API.post('/notifications', { userId, title, body, taskId, metadata }).catch(() => {});
+  // Trigger SW notification
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage({ type: 'SHOW_NOTIFICATION', title, body, tag: 'task-' + taskId });
+  } else if (Notification.permission === 'granted') {
+    new Notification(title, { body });
+  }
+}
+
+function updateNotifBadge() {
+  const notifs = getNotifs().filter(n => n.userId === state.currentUser?.id && !n.read);
+  const btn = document.getElementById('notif-btn');
+  if (notifs.length > 0) {
+    btn.classList.remove('hidden');
+    btn.classList.add('notification-dot');
+  } else {
+    btn.classList.add('hidden');
+  }
+}
+
+function openNotifications() {
+  const notifs = getNotifs().filter(n => n.userId === state.currentUser.id);
+  const list = document.getElementById('notif-list');
+  if (notifs.length === 0) {
+    list.innerHTML = '<div class="notif-empty">🔔 No notifications</div>';
+  } else {
+    list.innerHTML = notifs.map(n => {
+      const isOverlap = n.metadata?.type === 'overlap';
+      const isLeave = n.metadata?.type === 'leave';
+      const isLeaveConflict = n.metadata?.type === 'leave-conflict';
+      const severity = n.metadata?.severity || 'warning';
+      return `
+        <div class="notif-item ${n.read ? '' : 'unread'} ${isOverlap ? 'overlap-' + severity : ''} ${isLeave ? 'leave-blocked' : ''}" onclick="handleNotifClick('${n.id}')">
+          <div class="notif-title">
+            ${isOverlap ? '⚠️' : isLeave ? '📅' : isLeaveConflict ? '🚫' : ''} ${escHtml(n.title)}
+            ${isOverlap ? `<span class="notif-badge">${severity.toUpperCase()}</span>` : ''}
+            ${isLeave ? `<span class="notif-badge leave">${n.metadata?.leaveType?.toUpperCase()}</span>` : ''}
+            ${isLeaveConflict ? `<span class="notif-badge awol">BLOCKED</span>` : ''}
+          </div>
+          <div class="notif-body">${escHtml(n.body)}</div>
+          <div class="notif-time">${formatTime(new Date(n.timestamp))}</div>
+        </div>
+      `;
+    }).join('');
+  }
+  openModal('notif-modal');
+}
+
+function handleNotifClick(notifId) {
+  const notif = getNotifs().find(n => n.id === notifId);
+  if (!notif) return;
+  notif.read = true;
+  updateNotifBadge();
+  API.put(`/notifications/${notifId}/read`).catch(() => {});
+  if (notif.metadata?.type === 'overlap' && notif.taskId) {
+    closeModal('notif-modal');
+    openEditTask(notif.taskId);
+    setTimeout(() => {
+      const alertEl = document.getElementById('overlap-alert');
+      const alertText = document.getElementById('overlap-alert-text');
+      alertEl.className = `overlap-alert ${notif.metadata.severity === 'critical' ? 'critical' : ''}`;
+      alertText.textContent = `This task has scheduling conflicts. Please review and reschedule if necessary.`;
+      alertEl.classList.remove('hidden');
+    }, 100);
+  }
+  if (notif.metadata?.type === 'leave-conflict' && notif.taskId) {
+    closeModal('notif-modal');
+    openEditTask(notif.taskId);
+  }
+}
+
+function markNotifsRead() {
+  (cache.notifications || []).forEach(n => { if (n.userId === state.currentUser.id) n.read = true; });
+  updateNotifBadge();
+  API.put('/notifications/read-all').catch(() => {});
+}
+
+function clearNotifs() {
+  cache.notifications = (cache.notifications || []).filter(n => n.userId !== state.currentUser.id);
+  closeModal('notif-modal');
+  updateNotifBadge();
+}
+
+async function requestNotifPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    await Notification.requestPermission();
+  }
+}
+
+/* ============================================================
+   SERVICE WORKER
+   ============================================================ */
+async function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    await navigator.serviceWorker.register('./sw.js');
+  } catch (e) {
+    console.warn('SW registration failed:', e);
+  }
+}
+
+/* ============================================================
+   DEADLINE CHECKER (interval)
+   ============================================================ */
+let deadlineInterval = null;
+function startDeadlineChecker() {
+  clearInterval(deadlineInterval);
+  deadlineInterval = setInterval(() => {
+    const userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser?.id;
+    if (!userId) return;
+    const tasks = getTasks().filter(t => t.userId === userId && !t.done);
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'CHECK_DEADLINES', tasks, userName: state.currentUser?.name });
+    }
+    // Re-render to update flicker classes
+    const now = new Date();
+    tasks.forEach(task => {
+      const card = document.querySelector(`.task-card[data-id="${task.id}"]`);
+      if (!card) return;
+      const deadline = new Date(task.deadline);
+      const hoursLeft = (deadline - now) / 1000 / 60 / 60;
+      card.classList.remove('flicker-critical', 'flicker-warning');
+      if (hoursLeft <= 24 && !task.done) card.classList.add('flicker-critical');
+      else if (hoursLeft <= 72 && !task.done) card.classList.add('flicker-warning');
+    });
+  }, 60000); // every minute
+}
+
+/* ============================================================
+   MODAL HELPERS
+   ============================================================ */
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function closeAllModals() {
+  ['task-modal','leave-modal','wa-modal','logs-modal','notif-modal','register-modal','confirm-modal','cancel-modal','chpw-modal','multi-task-modal','worksettings-modal'].forEach(closeModal);
+}
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(overlay.id); });
+});
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+function toast(msg, type = 'info') {
+  const icons = { success: '✅', error: '❌', info: '💡', warning: '⚠️' };
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-icon">${icons[type]}</span><span>${msg}</span>`;
+  container.appendChild(el);
+  setTimeout(() => { el.classList.add('toast-fade'); setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatDeadline(date) {
+  const now = new Date();
+  const diff = date - now;
+  const hours = Math.round(diff / 1000 / 60 / 60);
+  const days = Math.round(diff / 1000 / 60 / 60 / 24);
+  if (diff < 0) return date.toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  if (hours < 1) return 'Due in <1 hour';
+  if (hours < 24) return `Due in ${hours}h`;
+  if (days === 1) return 'Due tomorrow';
+  if (days < 7) return `Due in ${days} days`;
+  return date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:date.getFullYear()!==now.getFullYear()?'numeric':undefined,hour:'2-digit',minute:'2-digit'});
+}
+
+function formatTime(date) {
+  const now = new Date();
+  const diff = now - date;
+  if (diff < 60000) return 'just now';
+  if (diff < 3600000) return Math.round(diff/60000) + 'm ago';
+  if (diff < 86400000) return Math.round(diff/3600000) + 'h ago';
+  return date.toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+/* ============================================================
+   TOOLTIP ENGINE
+   ============================================================ */
+(function() {
+  const tip = document.createElement('div');
+  tip.className = 'tf-tooltip';
+  document.body.appendChild(tip);
+
+  let showTimer = null;
+  let hideTimer = null;
+  let currentTarget = null;
+
+  function showTip(el, text) {
+    clearTimeout(hideTimer);
+    tip.textContent = text;
+    tip.classList.remove('visible', 'tip-above');
+
+    // Position
+    const rect = el.getBoundingClientRect();
+    const tipW = 220;
+    let left = rect.left + rect.width / 2;
+    let top = rect.bottom + 10;
+
+    // Flip above if it would go off-screen bottom
+    const approxH = 40;
+    if (top + approxH > window.innerHeight - 20) {
+      top = rect.top - approxH - 10;
+      tip.classList.add('tip-above');
+    }
+
+    // Clamp left
+    left = Math.max(10, Math.min(left, window.innerWidth - tipW / 2 - 10));
+
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.transform = 'translateX(-50%)';
+
+    // Force reflow then show
+    tip.getBoundingClientRect();
+    tip.classList.add('visible');
+  }
+
+  function hideTip() {
+    clearTimeout(showTimer);
+    tip.classList.remove('visible');
+    currentTarget = null;
+  }
+
+  document.addEventListener('mouseover', (e) => {
+    const el = e.target.closest('[data-tip]');
+    if (!el) return;
+    if (el === currentTarget) return;
+    currentTarget = el;
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    showTimer = setTimeout(() => {
+      if (currentTarget === el) showTip(el, el.dataset.tip);
+    }, 700); // 700ms delay
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    const el = e.target.closest('[data-tip]');
+    if (!el) return;
+    clearTimeout(showTimer);
+    hideTimer = setTimeout(hideTip, 100);
+  });
+
+  // Hide on scroll, click or key
+  document.addEventListener('scroll', hideTip, true);
+  document.addEventListener('click', hideTip, true);
+  document.addEventListener('keydown', hideTip, true);
+})();
+
+/* ============================================================
+   INIT
+   ============================================================ */
+
+
+/* ============================================================
+   WORK SETTINGS (Admin) — multi-schedule with history
+   ============================================================ */
+function openWorkSettings() {
+  renderWorkScheduleList();
+  document.getElementById('ws-new-name').value = '';
+  document.getElementById('ws-new-start').value = '9';
+  document.getElementById('ws-new-end').value = '18';
+  document.getElementById('ws-add-form').classList.add('hidden');
+  updateWsNewPreview();
+  openModal('worksettings-modal');
+}
+
+function renderWorkScheduleList() {
+  var scheds = getWorkSchedules();
+  var active = getWorkHours();
+  var list = document.getElementById('ws-list');
+  if (!scheds || scheds.length === 0) {
+    list.innerHTML = '<div style="padding:12px;color:var(--text3);font-size:12px;text-align:center;">No schedules saved yet.</div>';
+    return;
+  }
+  list.innerHTML = scheds.map(function(s) {
+    var fmt = function(h) { return (h < 10 ? '0' : '') + h + ':00'; };
+    var isActive = s.id === active.id || (s.active && s.id === active.id);
+    return '<div class="ws-item' + (isActive ? ' ws-item-active' : '') + '">' +
+      '<div class="ws-item-info">' +
+        '<div class="ws-item-name">' + escHtml(s.name) + (isActive ? ' <span class="ws-badge">Active</span>' : '') + '</div>' +
+        '<div class="ws-item-hours">' + fmt(s.start) + ' – ' + fmt(s.end) + ' (' + (s.end - s.start) + ' hrs)</div>' +
+      '</div>' +
+      '<div class="ws-item-actions">' +
+        (!isActive ? '<button class="btn-secondary ws-btn" onclick="activateSchedule(\'' + s.id + '\')">Set Active</button>' : '') +
+        '<button class="btn-secondary ws-btn" style="color:var(--danger);border-color:var(--danger);" onclick="deleteSchedule(\'' + s.id + '\')">Delete</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+async function activateSchedule(id) {
+  try {
+    await API.put(`/schedules/${id}/activate`);
+    cache.workSchedules.forEach(s => s.active = s.id === id);
+    renderWorkScheduleList();
+    toast('Schedule activated.', 'success');
+  } catch(err) { toast(err.message || 'Failed.', 'error'); }
+}
+
+async function deleteSchedule(id) {
+  const scheds = getWorkSchedules();
+  if (scheds.length <= 1) { toast('Cannot delete the only schedule.', 'error'); return; }
+  if (getWorkHours().id === id) { toast('Cannot delete the active schedule.', 'error'); return; }
+  try {
+    await API.del(`/schedules/${id}`);
+    cache.workSchedules = cache.workSchedules.filter(s => s.id !== id);
+    renderWorkScheduleList();
+    toast('Schedule deleted.', 'info');
+  } catch(err) { toast(err.message || 'Failed.', 'error'); }
+}
+
+function updateWsNewPreview() {
+  var s = parseInt(document.getElementById('ws-new-start').value);
+  var e = parseInt(document.getElementById('ws-new-end').value);
+  var name = document.getElementById('ws-new-name').value || 'New Schedule';
+  var fmt = function(h) { return (h < 10 ? '0' : '') + h + ':00'; };
+  var p = document.getElementById('ws-new-preview');
+  if (p) p.textContent = name + ': ' + fmt(s) + ' – ' + fmt(e) + ' (' + (e - s) + ' hrs)';
+}
+
+async function saveNewSchedule() {
+  var name = document.getElementById('ws-new-name').value.trim();
+  var startHour = parseInt(document.getElementById('ws-new-start').value);
+  var endHour = parseInt(document.getElementById('ws-new-end').value);
+  if (!name) { toast('Please enter a schedule name.', 'error'); return; }
+  if (endHour <= startHour) { toast('End hour must be after start hour.', 'error'); return; }
+  try {
+    const newSched = await API.post('/schedules', { name, startHour, endHour });
+    cache.workSchedules.push(newSched);
+    document.getElementById('ws-new-name').value = '';
+    document.getElementById('ws-add-form').classList.add('hidden');
+    renderWorkScheduleList();
+    toast('Schedule "' + name + '" saved!', 'success');
+  } catch(err) { toast(err.message || 'Failed to save schedule.', 'error'); }
+}
+
+// Legacy compat
+function updateWsPreview() { updateWsNewPreview(); }
+function saveWorkSettings() { saveNewSchedule(); }
+
+/* ============================================================
+   CHANGE PASSWORD (Admin)
+   ============================================================ */
+function openChangePassword() {
+  const userSelect = document.getElementById('chpw-user');
+  userSelect.innerHTML = '<option value="">Select user...</option>';
+  getUsers().filter(u => u.id !== state.currentUser.id).forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u.id;
+    opt.textContent = u.name + ' (@' + u.username + ') — ' + u.role;
+    userSelect.appendChild(opt);
+  });
+  document.getElementById('chpw-new').value = '';
+  document.getElementById('chpw-confirm').value = '';
+  openModal('chpw-modal');
+}
+
+async function changeUserPassword() {
+  const userId = document.getElementById('chpw-user').value;
+  const newPw = document.getElementById('chpw-new').value;
+  const confirmPw = document.getElementById('chpw-confirm').value;
+  if (!userId) { toast('Please select a user.', 'error'); return; }
+  if (!newPw || newPw.length < 4) { toast('Password must be at least 4 characters.', 'error'); return; }
+  if (newPw !== confirmPw) { toast('Passwords do not match.', 'error'); return; }
+  const user = getUsers().find(u => u.id === userId);
+  try {
+    await API.put(`/users/${userId}`, { password: newPw });
+    addLog({ taskId: null, taskTitle: 'Password changed for ' + (user ? user.name : userId), action: 'edited', actorName: state.currentUser.name, userId });
+    pushNotification(userId, '🔑 Password Changed', 'Your account password was changed by ' + state.currentUser.name + '.', null);
+    closeModal('chpw-modal');
+    toast('Password updated' + (user ? ' for ' + user.name : '') + '!', 'success');
+  } catch(err) { toast(err.message || 'Failed to update password.', 'error'); }
+}
+
+function openChangePasswordFor(userId) {
+  openChangePassword();
+  setTimeout(function() { document.getElementById('chpw-user').value = userId; }, 50);
+}
+
+/* ============================================================
+   MULTI-PERSONNEL TASK
+   ============================================================ */
+var mtDescItems = [];
+
+function openMultiTask() {
+  var role = state.currentUser ? state.currentUser.role : '';
+  if (role !== 'manager' && role !== 'admin') { toast('Only managers can create multi-personnel tasks.', 'error'); return; }
+  mtDescItems = [];
+  document.getElementById('mt-title').value = '';
+  document.getElementById('mt-requestor').value = '';
+  document.getElementById('mt-priority').value = '3';
+  var _mwh = getWorkHours();
+  var now = new Date();
+  var mtWorkStart = new Date(now); mtWorkStart.setHours(_mwh.start, 0, 0, 0);
+  var mtWorkEnd = new Date(now); mtWorkEnd.setHours(_mwh.end, 0, 0, 0);
+  document.getElementById('mt-start').value = toLocalISO(mtWorkStart);
+  document.getElementById('mt-deadline').value = toLocalISO(mtWorkEnd);
+  document.getElementById('multi-overlap-alert').classList.add('hidden');
+  document.getElementById('multi-leave-alert').classList.add('hidden');
+  if (document.getElementById('mt-search')) document.getElementById('mt-search').value = '';
+  renderMtDescItems();
+  renderMtUserList('');
+  updateMtSelectedCount();
+  openModal('multi-task-modal');
+}
+
+// Store all users for filtering
+function renderMtUserList(filter) {
+  var container = document.getElementById('mt-users');
+  var users = getUsers().filter(function(u) { return u.role === 'user' || u.role === 'manager'; });
+  var q = (filter || '').toLowerCase();
+  var filtered = q ? users.filter(function(u) {
+    return u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q);
+  }) : users;
+  // Preserve checked state
+  var checked = {};
+  container.querySelectorAll('input[type="checkbox"]').forEach(function(cb) { if (cb.checked) checked[cb.value] = true; });
+  container.innerHTML = filtered.map(function(u) {
+    var isChecked = checked[u.id] ? 'checked' : '';
+    return '<label class="multi-user-option"><input type="checkbox" value="' + escHtml(u.id) + '" ' + isChecked + ' onchange="checkMultiTaskConflicts();updateMtSelectedCount()"><div><div class="multi-user-label">' + escHtml(u.name) + '</div><div class="multi-user-sub">@' + escHtml(u.username) + ' — ' + u.role + '</div></div></label>';
+  }).join('');
+  if (filtered.length === 0) container.innerHTML = '<div style="padding:12px;text-align:center;color:var(--text3);font-size:12px;">No team members found</div>';
+}
+
+function filterMtUsers(val) {
+  renderMtUserList(val);
+  updateMtSelectedCount();
+}
+
+function selectAllMtUsers() {
+  document.querySelectorAll('#mt-users input[type="checkbox"]').forEach(function(cb) { cb.checked = true; });
+  updateMtSelectedCount();
+  checkMultiTaskConflicts();
+}
+
+function clearAllMtUsers() {
+  document.querySelectorAll('#mt-users input[type="checkbox"]').forEach(function(cb) { cb.checked = false; });
+  updateMtSelectedCount();
+  document.getElementById('multi-overlap-alert').classList.add('hidden');
+  document.getElementById('multi-leave-alert').classList.add('hidden');
+}
+
+function updateMtSelectedCount() {
+  var n = document.querySelectorAll('#mt-users input[type="checkbox"]:checked').length;
+  var el = document.getElementById('mt-selected-count');
+  if (el) el.textContent = n + ' selected';
+}
+
+function openMultiTaskFor(userId) {
+  openMultiTask();
+  setTimeout(function() {
+    var cb = document.querySelector('#mt-users input[value="' + userId + '"]');
+    if (cb) { cb.checked = true; }
+  }, 100);
+}
+
+function addMtDescItem() {
+  var input = document.getElementById('mt-desc-input');
+  var text = input.value.trim();
+  if (!text) return;
+  mtDescItems.push({ text: text, checked: false });
+  input.value = '';
+  renderMtDescItems();
+}
+
+function removeMtDescItem(idx) {
+  mtDescItems.splice(idx, 1);
+  renderMtDescItems();
+}
+
+function renderMtDescItems() {
+  var container = document.getElementById('mt-desc-items');
+  container.innerHTML = mtDescItems.map(function(item, i) {
+    return '<div class="desc-item"><span>' + escHtml(item.text) + '</span><button onclick="removeMtDescItem(' + i + ')">✕</button></div>';
+  }).join('');
+}
+
+function checkMultiTaskConflicts() {
+  var start = document.getElementById('mt-start').value;
+  var deadline = document.getElementById('mt-deadline').value;
+  if (!start || !deadline) return;
+  var selectedIds = Array.from(document.querySelectorAll('#mt-users input:checked')).map(function(c) { return c.value; });
+  if (selectedIds.length === 0) return;
+  var overlapMsgs = [];
+  var leaveMsgs = [];
+  var allTasks = getTasks();
+  var typeLabelsLeave = { lieu: 'Lieu Day', loa: 'Leave of Absence', awol: 'AWOL' };
+  selectedIds.forEach(function(uid) {
+    var user = getUsers().find(function(u) { return u.id === uid; });
+    var userTasks = allTasks.filter(function(t) { return t.userId === uid && !t.cancelled && !t.done; });
+    var tempTask = { id: 'temp', start: new Date(start).toISOString(), deadline: new Date(deadline).toISOString() };
+    var overlaps = checkTaskOverlap(tempTask, userTasks);
+    if (overlaps.length > 0) overlapMsgs.push((user ? user.name : uid) + ': conflicts with "' + overlaps.map(function(o){return o.title;}).join('", "') + '"');
+    var leaveConflicts = checkLeaveConflict(uid, start, deadline);
+    if (leaveConflicts.length > 0) leaveMsgs.push((user ? user.name : uid) + ' is on ' + leaveConflicts.map(function(l){ return typeLabelsLeave[l.type]; }).join(', '));
+  });
+  var overlapAlert = document.getElementById('multi-overlap-alert');
+  var leaveAlert = document.getElementById('multi-leave-alert');
+  if (overlapMsgs.length > 0) {
+    document.getElementById('multi-overlap-text').textContent = overlapMsgs.join(' | ');
+    overlapAlert.classList.remove('hidden');
+  } else overlapAlert.classList.add('hidden');
+  if (leaveMsgs.length > 0) {
+    document.getElementById('multi-leave-text').textContent = leaveMsgs.join(' | ');
+    leaveAlert.classList.remove('hidden');
+  } else leaveAlert.classList.add('hidden');
+}
+
+async function saveMultiTask() {
+  var title = document.getElementById('mt-title').value.trim();
+  var requestor = document.getElementById('mt-requestor').value.trim();
+  var priority = parseInt(document.getElementById('mt-priority').value);
+  var start = document.getElementById('mt-start').value;
+  var deadline = document.getElementById('mt-deadline').value;
+  if (!title || !requestor || !start || !deadline) { toast('Please fill all required fields.', 'error'); return; }
+  if (new Date(start) >= new Date(deadline)) { toast('End time must be after start time.', 'error'); return; }
+
+  var _mwh = getWorkHours();
+  var _mStartHr = new Date(start).getHours() + new Date(start).getMinutes() / 60;
+  var _mEndHr = new Date(deadline).getHours() + new Date(deadline).getMinutes() / 60;
+  var _mPad = function(h) { return String(h).padStart(2, '0'); };
+  if (_mStartHr < _mwh.start || _mEndHr > _mwh.end || _mStartHr >= _mwh.end || _mEndHr <= _mwh.start) {
+    toast('Bookings must be within work hours: ' + _mPad(_mwh.start) + ':00 – ' + _mPad(_mwh.end) + ':00', 'error');
+    return;
+  }
+
+  var selectedIds = Array.from(document.querySelectorAll('#mt-users input:checked')).map(function(c) { return c.value; });
+  if (selectedIds.length === 0) { toast('Select at least one user.', 'error'); return; }
+
+  var tasks = getTasks();
+  var assignedCount = 0;
+  var skippedLeave = [];
+  var groupId = 'mg-' + uid();
+  var description = mtDescItems.map(function(d) { return { text: d.text, checked: false }; });
+
+  for (var i = 0; i < selectedIds.length; i++) {
+    var uid_val = selectedIds[i];
+    var user = getUsers().find(function(u) { return u.id === uid_val; });
+    var leaveConflicts = checkLeaveConflict(uid_val, start, deadline);
+    if (leaveConflicts.length > 0) { skippedLeave.push(user ? user.name : uid_val); continue; }
+    var existingTasks = tasks.filter(function(t) { return t.userId === uid_val && !t.cancelled && !t.done; });
+    var taskData = { title: title, requestor: requestor, priority: priority, start: new Date(start).toISOString(), deadline: new Date(deadline).toISOString(), description: description, isMultiPersonnel: true, multiGroupId: groupId };
+    var overlapCheck = resolveOverlaps(taskData, existingTasks);
+    if (overlapCheck.moved) { taskData.start = overlapCheck.newStart; taskData.deadline = overlapCheck.newDeadline; notifyManagerOfOverlap(Object.assign({}, taskData, { userId: uid_val }), overlapCheck.overlaps, true); }
+    else if (overlapCheck.overlaps && overlapCheck.overlaps.length > 0) { notifyManagerOfOverlap(Object.assign({}, taskData, { userId: uid_val }), overlapCheck.overlaps, false); }
+    try {
+      var newTask = await API.post('/tasks', Object.assign({}, taskData, { userId: uid_val }));
+      cache.tasks.push(newTask);
+      pushNotification(uid_val, '📌 Multi-Personnel Task Assigned', '"' + title + '" has been assigned to you by ' + state.currentUser.name + '.', newTask.id);
+      addLog({ taskId: newTask.id, taskTitle: newTask.title, action: 'added', actorName: state.currentUser.name, userId: uid_val });
+      assignedCount++;
+    } catch(e) { console.error('Failed to assign to', uid_val, e); }
+  }
+
+  closeModal('multi-task-modal');
+  if (skippedLeave.length > 0) toast('Task assigned to ' + assignedCount + ' user(s). Skipped: ' + skippedLeave.join(', ') + ' (on leave).', 'warning');
+  else toast('Task assigned to ' + assignedCount + ' user(s)! ✓', 'success');
+  if (state.view === 'calendar') renderCalendar();
+  else if (state.view === 'user-list') renderUserList();
+  else { var userId = state.view === 'user-tasks' ? state.targetUserId : state.currentUser.id; if (state.currentViewMode === 'timeline') renderTimeline(userId); else renderTasks(userId); }
+}
+
+/* ============================================================
+   TABLE-BASED CALENDAR
+   ============================================================ */
+var calState = { year: new Date().getFullYear(), month: new Date().getMonth() };
+
+function calNav(dir) {
+  calState.month += dir;
+  if (calState.month > 11) { calState.month = 0; calState.year++; }
+  if (calState.month < 0) { calState.month = 11; calState.year--; }
+  renderCalendar();
+}
+
+function calGoToday() {
+  var now = new Date();
+  calState.year = now.getFullYear();
+  calState.month = now.getMonth();
+  renderCalendar();
+  // Scroll to today column after render
+  setTimeout(function() {
+    var todayCol = document.querySelector('#cal-table .today-col');
+    if (todayCol) {
+      todayCol.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, 80);
+}
+
+function renderCalendar() {
+  var isElevated = state.currentUser.role === 'admin' || state.currentUser.role === 'manager';
+  var year = calState.year;
+  var month = calState.month;
+  var monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-month-label').textContent = monthNames[month] + ' ' + year;
+  var table = document.getElementById('cal-table');
+  table.innerHTML = '';
+  var daysInMonth = new Date(year, month + 1, 0).getDate();
+  var today = new Date();
+  var days = [];
+  for (var d = 1; d <= daysInMonth; d++) days.push(new Date(year, month, d));
+  
+  // Header
+  var thead = document.createElement('thead');
+  var headerRow = document.createElement('tr');
+  var userTh = document.createElement('th');
+  userTh.textContent = 'Team Members';
+  userTh.style.minWidth = '180px';
+  headerRow.appendChild(userTh);
+  var dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  days.forEach(function(day) {
+    var th = document.createElement('th');
+    var isToday = day.toDateString() === today.toDateString();
+    var isWeekend = day.getDay() === 0 || day.getDay() === 6;
+    th.innerHTML = '<div style="font-size:10px;opacity:0.7">' + dayNames[day.getDay()] + '</div><div style="font-size:13px">' + day.getDate() + '</div>';
+    th.style.minWidth = '80px';
+    if (isToday) th.classList.add('today-col');
+    if (isWeekend) th.style.background = 'rgba(245,158,11,0.04)';
+    headerRow.appendChild(th);
+  });
+  thead.appendChild(headerRow);
+  table.appendChild(thead);
+  
+  var allTasks = getTasks();
+  var allLeaves = getLeaves();
+  var users = getUsers().filter(function(u) { return u.role !== 'admin'; });
+  var tbody = document.createElement('tbody');
+  var roleColors = { manager: '#A78BFA', user: 'var(--p4)' };
+  var typeLabels = { lieu: '🟢 Lieu', loa: '🔵 LOA', awol: '🔴 AWOL' };
+  
+  if (users.length === 0) {
+    var tr = document.createElement('tr');
+    var td = document.createElement('td');
+    td.colSpan = days.length + 1;
+    td.style.cssText = 'text-align:center;padding:60px;color:var(--text3);font-size:13px;';
+    td.textContent = 'No team members registered yet.';
+    tr.appendChild(td); tbody.appendChild(tr);
+  }
+  
+  users.forEach(function(user) {
+    var tr = document.createElement('tr');
+    var userTd = document.createElement('td');
+    var rc = roleColors[user.role] || 'var(--p4)';
+    userTd.innerHTML = '<div class="cal-user-label" style="cursor:pointer;" title="View ' + escHtml(user.name) + '\'s tasks"><div class="cal-user-name" style="color:var(--amber);">' + escHtml(user.name) + '</div><div class="cal-user-role" style="color:' + rc + '">@' + escHtml(user.username) + '</div></div>';
+    userTd.onclick = (function(uid) { return function() { viewUserTasks(uid); }; })(user.id);
+    tr.appendChild(userTd);
+    
+    var userTasks = allTasks.filter(function(t) { return t.userId === user.id && !t.cancelled; });
+    var userLeaves = allLeaves.filter(function(l) { return l.userId === user.id; });
+    
+    days.forEach(function(day) {
+      var td = document.createElement('td');
+      var isToday = day.toDateString() === today.toDateString();
+      var isWeekend = day.getDay() === 0 || day.getDay() === 6;
+      if (isToday) td.classList.add('today-col');
+      if (isWeekend) td.style.background = 'rgba(245,158,11,0.02)';
+      var dayStart = new Date(day); dayStart.setHours(0,0,0,0);
+      var dayEnd = new Date(day); dayEnd.setHours(23,59,59,999);
+      var cell = document.createElement('div');
+      cell.className = 'cal-cell-content';
+      
+      // Leave blocks — max 1 per day per user (most recently created wins)
+      var dayStr = day.toISOString().slice(0, 10);
+      // Find all leaves that cover this day
+      var dayLeaves = userLeaves.filter(function(leave) {
+        var sd = leave.startDate || (leave.start ? leave.start.slice(0, 10) : '');
+        var ed = leave.endDate || (leave.end ? leave.end.slice(0, 10) : '');
+        return sd <= dayStr && ed >= dayStr;
+      });
+      // Take only the last one (most recent createdAt), enforcing 1-per-day rule
+      if (dayLeaves.length > 0) {
+        dayLeaves.sort(function(a, b) { return (a.createdAt || '') < (b.createdAt || '') ? 1 : -1; });
+        var leave = dayLeaves[0];
+        var sd = leave.startDate || (leave.start ? leave.start.slice(0, 10) : '');
+        var ed = leave.endDate || (leave.end ? leave.end.slice(0, 10) : '');
+        var wrapper = document.createElement('div');
+        wrapper.style.cssText = 'position:relative;display:flex;align-items:center;gap:2px;';
+        var block = document.createElement('div');
+        block.className = 'cal-block leave-' + leave.type;
+        block.style.flex = '1';
+        block.style.cursor = isElevated ? 'pointer' : 'default';
+        block.textContent = typeLabels[leave.type] || leave.type;
+        block.title = (typeLabels[leave.type] || leave.type) + (leave.reason ? ': ' + leave.reason : '') + (dayLeaves.length > 1 ? ' (' + dayLeaves.length + ' overlapping)' : '');
+        if (isElevated) block.onclick = (function(lid) { return function(e) { e.stopPropagation(); openEditLeave(lid); }; })(leave.id);
+        wrapper.appendChild(block);
+        if (isElevated) {
+          var delBtn = document.createElement('button');
+          delBtn.textContent = '×';
+          delBtn.title = 'Delete this leave';
+          delBtn.style.cssText = 'width:16px;height:16px;display:flex;align-items:center;justify-content:center;background:rgba(239,68,68,0.2);color:var(--danger);border:none;border-radius:3px;cursor:pointer;font-size:11px;font-weight:700;flex-shrink:0;padding:0;';
+          delBtn.onclick = (function(lid) { return function(e) { e.stopPropagation(); deleteLeaveById(lid); }; })(leave.id);
+          wrapper.appendChild(delBtn);
+        }
+        cell.appendChild(wrapper);
+      }
+      
+      // Task blocks
+      userTasks.forEach(function(task) {
+        var ts = new Date(task.start || task.createdAt);
+        var te = new Date(task.deadline);
+        if (ts <= dayEnd && te >= dayStart) {
+          var block = document.createElement('div');
+          var shortTitle = task.title.length > 14 ? task.title.substring(0,14) + '…' : task.title;
+          block.className = 'cal-block task-p' + task.priority + (task.isMultiPersonnel ? ' multi-task' : '') + (task.done ? '' : '');
+          block.textContent = 'P' + task.priority + ' ' + shortTitle + (task.done ? ' ✓' : '');
+          block.title = task.title + ' — P' + task.priority + ' — ' + new Date(ts).toLocaleString() + ' → ' + new Date(te).toLocaleString();
+          block.onclick = (function(tid) { return function(e) { e.stopPropagation(); openEditTask(tid); }; })(task.id);
+          cell.appendChild(block);
+        }
+      });
+      
+      td.appendChild(cell);
+      if (isElevated) {
+        td.style.cursor = 'pointer';
+        td.title = 'Double-click to add leave';
+        td.ondblclick = (function(uid_inner, day_inner) {
+          return function(e) {
+            e.stopPropagation();
+            openAddLeave();
+            setTimeout(function() {
+              document.getElementById('leave-user').value = uid_inner;
+              var dateStr = day_inner.toISOString().slice(0, 10);
+              document.getElementById('leave-start').value = dateStr;
+              document.getElementById('leave-end').value = dateStr;
+            }, 60);
+          };
+        })(user.id, day);
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+}
+
+// saveLeave calendar refresh is handled inside the function itself
+
+/* ============================================================
+   RENDERUSERLIST OVERRIDE with new action buttons
+   ============================================================ */
+var _rUL_orig = renderUserList;
+renderUserList = function() {
+  var grid = document.getElementById('user-grid');
+  var isAdmin = state.currentUser.role === 'admin';
+  var isElevated2 = isAdmin || state.currentUser.role === 'manager';
+  var chpwBtn = document.getElementById('chpw-list-btn');
+  var multiBtn = document.getElementById('multi-task-list-btn');
+  var regBtn = document.getElementById('reg-user-list-btn');
+  if (chpwBtn) chpwBtn.style.display = isAdmin ? '' : 'none';
+  if (multiBtn) multiBtn.style.display = isElevated2 ? '' : 'none';
+  if (regBtn) regBtn.style.display = isAdmin ? '' : 'none';
+  var users = getUsers().filter(function(u) { return u.role !== 'admin'; });
+  var tasks = getTasks();
+  if (users.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text3);">No users registered yet. <br>Click &quot;Register User&quot; to add one.</div>';
+    return;
+  }
+  var roleColors = { manager: '#A78BFA', user: 'var(--p4)' };
+  var roleLabels = { manager: '🏢 Manager', user: '👤 User' };
+  grid.innerHTML = users.map(function(u) {
+    var userTasks = tasks.filter(function(t) { return t.userId === u.id; });
+    var active = userTasks.filter(function(t) { return !t.done && !t.cancelled; }).length;
+    var cancelled = userTasks.filter(function(t) { return t.cancelled; }).length;
+    var done = userTasks.filter(function(t) { return t.done; }).length;
+    var roleColor = roleColors[u.role] || 'var(--p4)';
+    var roleLabel = roleLabels[u.role] || u.role;
+    return '<div class="user-card" onclick="viewUserTasks(\'' + u.id + '\')">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">' +
+      '<div class="user-card-name">' + escHtml(u.name) + '</div>' +
+      '<span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:12px;background:' + roleColor + '18;color:' + roleColor + ';border:1px solid ' + roleColor + '30;">' + roleLabel + '</span>' +
+      '</div>' +
+      '<div class="user-card-username">@' + escHtml(u.username) + '</div>' +
+      '<div class="user-card-stats">' +
+        '<div class="stat"><div class="stat-num">' + userTasks.length + '</div><div class="stat-label">Total</div></div>' +
+        '<div class="stat"><div class="stat-num" style="color:var(--p1)">' + active + '</div><div class="stat-label">Active</div></div>' +
+        '<div class="stat"><div class="stat-num" style="color:var(--danger)">' + cancelled + '</div><div class="stat-label">Cancelled</div></div>' +
+        '<div class="stat"><div class="stat-num" style="color:var(--success)">' + done + '</div><div class="stat-label">Done</div></div>' +
+      '</div>' +
+      '<div class="user-card-actions" onclick="event.stopPropagation()">' +
+        '<button class="btn-secondary" style="flex:1;font-size:11px;padding:6px;" onclick="viewUserTasks(\'' + u.id + '\')">View Tasks</button>' +
+        (isElevated2 ? '<button class="btn-secondary" style="font-size:11px;padding:6px 10px;" data-tip="Assign multi-task" onclick="openMultiTaskFor(\'' + u.id + '\')">👥</button>' : '') +
+        (isAdmin ? '<button class="btn-secondary" style="font-size:11px;padding:6px 10px;" data-tip="Change password" onclick="openChangePasswordFor(\'' + u.id + '\')">🔑</button>' : '') +
+        (isAdmin ? '<button class="btn-danger" style="font-size:11px;padding:6px 10px;" onclick="deleteUser(\'' + u.id + '\')">✕</button>' : '') +
+      '</div>' +
+    '</div>';
+  }).join('');
+};
+
+initDB();
+
+// Listen for storage changes (multi-tab notification sync)
+// Prevent context menu outside cards
+document.addEventListener('contextmenu', e => {
+  if (!e.target.closest('.task-card') && !e.target.closest('.timeline-bar') && !e.target.closest('.leave-block')) e.preventDefault();
+});
+</script>
+
+<!-- ==================== MODAL: CHANGE PASSWORD ==================== -->
+<div class="modal-overlay hidden" id="chpw-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔑 Change User Password</div>
+      <button class="modal-close" onclick="closeModal('chpw-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="chpw-info">Select a user and set a new password for their account. This action is logged.</div>
+      <div class="field-group">
+        <label>Select User *</label>
+        <select id="chpw-user">
+          <option value="">Select user...</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>New Password *</label>
+        <input type="password" id="chpw-new" placeholder="Enter new password">
+      </div>
+      <div class="field-group">
+        <label>Confirm New Password *</label>
+        <input type="password" id="chpw-confirm" placeholder="Confirm new password">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('chpw-modal')">Cancel</button>
+      <button class="btn-primary" style="width:auto;padding:10px 24px;" onclick="changeUserPassword()">Update Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: MULTI-USER TASK ==================== -->
+<div class="modal-overlay hidden" id="multi-task-modal">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title">👥 Book Multi-Personnel Task</div>
+      <button class="modal-close" onclick="closeModal('multi-task-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="register-note">Assign one task to multiple team members simultaneously. Overlap conflicts will be notified and resolved by priority.</div>
+      <!-- Overlap/Leave alerts -->
+      <div class="overlap-alert hidden" id="multi-overlap-alert">
+        <div class="overlap-alert-icon">⚠️</div>
+        <div class="overlap-alert-content">
+          <div class="overlap-alert-title">Scheduling Conflicts Detected</div>
+          <div class="overlap-alert-text" id="multi-overlap-text"></div>
+        </div>
+      </div>
+      <div class="leave-blocked-alert hidden" id="multi-leave-alert">
+        <div class="leave-blocked-alert-icon">🚫</div>
+        <div class="leave-blocked-alert-content">
+          <div class="leave-blocked-alert-title">Leave Period Conflicts</div>
+          <div class="leave-blocked-alert-text" id="multi-leave-text"></div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Task Name *</label>
+        <input type="text" id="mt-title" placeholder="What needs to be done?">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field-group" style="margin-bottom:0">
+          <label>Requestor *</label>
+          <input type="text" id="mt-requestor" placeholder="Who requested this?">
+        </div>
+        <div class="field-group" style="margin-bottom:0">
+          <label>Priority *</label>
+          <select id="mt-priority">
+            <option value="1">🔴 P1 — Critical</option>
+            <option value="2">🟠 P2 — High</option>
+            <option value="3" selected>🟡 P3 — Medium</option>
+            <option value="4">🔵 P4 — Low</option>
+            <option value="5">⚪ P5 — Minimal</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field-group" style="margin-bottom:0">
+          <label>Start Date/Time *</label>
+          <input type="datetime-local" id="mt-start">
+        </div>
+        <div class="field-group" style="margin-bottom:0">
+          <label>End Date/Time *</label>
+          <input type="datetime-local" id="mt-deadline">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Assign To (select one or more) *</label>
+        <div style="position:relative;margin-bottom:6px;">
+          <input type="text" id="mt-search" placeholder="🔍 Search team members..." 
+            style="width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;font-family:var(--mono);"
+            oninput="filterMtUsers(this.value)">
+        </div>
+        <div class="multi-user-select" id="mt-users"></div>
+        <div style="display:flex;gap:8px;margin-top:6px;">
+          <button class="btn-secondary" style="font-size:10px;padding:4px 10px;" onclick="selectAllMtUsers()">Select All</button>
+          <button class="btn-secondary" style="font-size:10px;padding:4px 10px;" onclick="clearAllMtUsers()">Clear All</button>
+          <span id="mt-selected-count" style="font-size:11px;color:var(--text3);margin-left:auto;align-self:center;">0 selected</span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Checklist Items</label>
+        <div class="desc-input-row">
+          <input type="text" id="mt-desc-input" placeholder="Add checklist item..." onkeydown="if(event.key==='Enter'){addMtDescItem();}">
+          <button class="desc-add-btn" onclick="addMtDescItem()">Add</button>
+        </div>
+        <div class="desc-items" id="mt-desc-items"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('multi-task-modal')">Cancel</button>
+      <button class="btn-primary" style="width:auto;padding:10px 24px;" onclick="saveMultiTask()">Assign to All →</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ==================== MODAL: WORK SETTINGS ==================== -->
+<div class="modal-overlay hidden" id="worksettings-modal">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ Work Schedule Settings</div>
+      <button class="modal-close" onclick="closeModal('worksettings-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="chpw-info" style="margin-bottom:14px;">Manage workday schedules. The <strong>active</strong> schedule determines leave hours on the calendar.</div>
+
+      <!-- Saved schedules list -->
+      <label style="font-size:11px;font-weight:600;color:var(--amber);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;display:block;">Saved Schedules</label>
+      <div id="ws-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;max-height:240px;overflow-y:auto;"></div>
+
+      <!-- Add new schedule toggle -->
+      <button class="btn-secondary" style="font-size:11px;padding:7px 14px;width:100%;" onclick="document.getElementById('ws-add-form').classList.toggle('hidden');updateWsNewPreview();">+ Add New Schedule</button>
+      <div id="ws-add-form" class="hidden" style="margin-top:12px;padding:14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;">
+        <div class="field-group">
+          <label>Schedule Name *</label>
+          <input type="text" id="ws-new-name" placeholder="e.g. Shift A, Night Shift, Summer Hours..." oninput="updateWsNewPreview()">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field-group" style="margin-bottom:0">
+            <label>Start Hour *</label>
+            <select id="ws-new-start" onchange="updateWsNewPreview()">
+              <option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option>
+              <option value="8">08:00</option><option value="9" selected>09:00</option><option value="10">10:00</option>
+              <option value="11">11:00</option><option value="12">12:00</option>
+            </select>
+          </div>
+          <div class="field-group" style="margin-bottom:0">
+            <label>End Hour *</label>
+            <select id="ws-new-end" onchange="updateWsNewPreview()">
+              <option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option>
+              <option value="16">16:00</option><option value="17">17:00</option><option value="18" selected>18:00</option>
+              <option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option>
+              <option value="22">22:00</option><option value="23">23:00</option>
+            </select>
+          </div>
+        </div>
+        <div id="ws-new-preview" style="margin-top:8px;font-size:11px;color:var(--text3);padding:8px 10px;background:var(--bg4);border-radius:6px;border:1px solid var(--border)"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;">
+          <button class="btn-secondary" style="font-size:11px;" onclick="document.getElementById('ws-add-form').classList.add('hidden')">Cancel</button>
+          <button class="btn-primary" style="width:auto;padding:8px 18px;font-size:12px;" onclick="saveNewSchedule()">Save Schedule</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('worksettings-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CALENDAR VIEW ==================== -->
+
+</body>
+</html>
