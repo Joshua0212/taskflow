@@ -1,18 +1,14 @@
 FROM node:20-alpine
 
-# Security: run as non-root
 RUN addgroup -S taskflow && adduser -S taskflow -G taskflow
 
 WORKDIR /app
 
-# Install deps first (layer caching)
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm install --omit=dev
 
-# Copy source
 COPY . .
 
-# Create public dir for frontend
 RUN mkdir -p public
 
 RUN chown -R taskflow:taskflow /app
